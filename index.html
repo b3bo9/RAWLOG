@@ -725,7 +725,9 @@
     <!-- ================= CORPO MACCHINA ANALOGICA RAWLOG M8 ================= -->
     <div id="app-shell" class="relative w-full max-w-[520px] h-[100dvh] flex flex-col bg-black border-x border-zinc-900 overflow-hidden">
 
-        <video id="camera-video" playsinline autoplay muted class="hidden"></video>
+        <!-- Video renderizzato a 2x2px trasparente (mai display:none, altrimenti Chrome Android blocca il decoder frame!) -->
+        <video id="camera-video" playsinline webkit-playsinline autoplay muted style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;"></video>
+        <input id="native-camera-input" type="file" accept="image/*" capture="environment" class="hidden">
         <input id="file-import-input" type="file" accept="image/*" class="hidden">
         <input id="file-direct-import-input" type="file" accept="image/*" class="hidden">
 
@@ -790,16 +792,19 @@
             </div>
         </header>
 
-        <!-- Barra avviso Modalità Demo -->
-        <div id="demo-banner" class="hidden shrink-0 px-3 py-1.5 bg-amber-950/60 border-b border-amber-800/50 flex items-center justify-between gap-2">
-            <span id="demo-bar-text" class="font-mono text-[10px] text-amber-300 truncate">
+        <!-- Barra avviso Modalità Demo / Diagnostica Fotocamera -->
+        <div id="demo-banner" class="hidden shrink-0 px-3 py-1.5 bg-zinc-950/95 border-b border-amber-700/60 flex items-center justify-between gap-2">
+            <span id="demo-bar-text" class="font-mono text-[9.5px] text-amber-300 truncate">
                 DEMO: Scena 1/3
             </span>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btn-cycle-demo" class="px-2 py-0.5 rounded bg-zinc-900 border border-amber-700/70 font-mono text-[9.5px] text-amber-200 active:scale-95 transition">
+            <div class="flex items-center gap-1 shrink-0">
+                <button id="btn-native-camera" class="px-2 py-1 rounded bg-zinc-800 border border-amber-600/80 font-mono text-[9.5px] font-bold text-amber-300 active:scale-95 transition" title="Scatta con la fotocamera nativa del telefono (funziona anche senza HTTPS)">
+                    Scatta Nativo
+                </button>
+                <button id="btn-cycle-demo" class="px-2 py-1 rounded bg-zinc-900 border border-zinc-700 font-mono text-[9.5px] text-zinc-300 active:scale-95 transition">
                     Scena
                 </button>
-                <button id="btn-retry-cam" class="px-2 py-0.5 rounded bg-amberled text-black font-mono text-[9.5px] font-bold active:scale-95 transition">
+                <button id="btn-retry-cam" class="px-2 py-1 rounded bg-amberled text-black font-mono text-[9.5px] font-bold active:scale-95 transition">
                     Camera
                 </button>
             </div>
@@ -2068,9 +2073,11 @@
         // =========================================================================
         const els = {
             video: document.getElementById('camera-video'),
+            nativeCameraInput: document.getElementById('native-camera-input'),
             fileImportInput: document.getElementById('file-import-input'),
             fileDirectImportInput: document.getElementById('file-direct-import-input'),
             badgeSensorMode: document.getElementById('badge-sensor-mode'),
+            btnNativeCamera: document.getElementById('btn-native-camera'),
 
             btnLandFilmWindow: document.getElementById('btn-land-film-window'),
             landFilmStripe: document.getElementById('land-film-stripe'),
@@ -3593,57 +3600,135 @@
             }
         }
 
-        async function startCamera() {
+        async function startCamera(isUserGesture = false) {
             try {
                 if (state.stream) {
                     state.stream.getTracks().forEach(t => t.stop());
                     state.stream = null;
                 }
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    enableDemoMode();
+
+                // Controllo contesto sicuro (Chrome Android blocca getUserMedia su file:// o http:// IP locale)
+                const hasMediaDevices = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+                if (!hasMediaDevices) {
+                    const isInsecure = typeof window.isSecureContext !== 'undefined' && !window.isSecureContext;
+                    const msg = isInsecure
+                        ? 'Live richiede HTTPS (o localhost) — usa Scatta Nativo'
+                        : 'Fotocamera browser non disponibile — usa Scatta Nativo';
+                    enableDemoMode(msg);
+                    if (isUserGesture) showToast(msg, 3400);
                     return;
                 }
 
-                // Ottimizzato sensore ad alta risoluzione Google Pixel 8 Pro (fallback fluido)
-                let stream;
-                try {
-                    stream = await navigator.mediaDevices.getUserMedia({
-                        video: {
-                            facingMode: { ideal: state.facingMode },
-                            width: { ideal: 2560 },
-                            height: { ideal: 1920 }
-                        },
-                        audio: false
-                    });
-                } catch (_) {
-                    stream = await navigator.mediaDevices.getUserMedia({
+                // Cascata progressiva compatibile con tutti gli smartphone (Pixel 8 Pro, Android Chrome, iOS Safari)
+                const attempts = [
+                    {
                         video: {
                             facingMode: { ideal: state.facingMode },
                             width: { ideal: 1920 },
                             height: { ideal: 1440 }
                         },
                         audio: false
-                    });
+                    },
+                    {
+                        video: { facingMode: state.facingMode },
+                        audio: false
+                    },
+                    {
+                        video: { facingMode: state.facingMode === 'environment' ? 'user' : 'environment' },
+                        audio: false
+                    },
+                    {
+                        video: true,
+                        audio: false
+                    }
+                ];
+
+                let stream = null;
+                let lastErr = null;
+                for (const constraints of attempts) {
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia(constraints);
+                        if (stream) break;
+                    } catch (err) {
+                        lastErr = err;
+                        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError' || err.name === 'SecurityError')) {
+                            break;
+                        }
+                    }
+                }
+
+                if (!stream) {
+                    throw lastErr || new Error('CameraUnavailable');
                 }
 
                 state.stream = stream;
+                els.video.muted = true;
+                els.video.playsInline = true;
+                els.video.setAttribute('muted', '');
+                els.video.setAttribute('playsinline', '');
+                els.video.setAttribute('webkit-playsinline', '');
                 els.video.srcObject = stream;
-                await els.video.play();
+
+                // Attendi metadati video reali prima di avviare
+                await new Promise((resolve) => {
+                    if (els.video.readyState >= 1 && els.video.videoWidth > 0) {
+                        resolve();
+                        return;
+                    }
+                    let done = false;
+                    const finish = () => {
+                        if (done) return;
+                        done = true;
+                        els.video.removeEventListener('loadedmetadata', finish);
+                        els.video.removeEventListener('canplay', finish);
+                        resolve();
+                    };
+                    els.video.addEventListener('loadedmetadata', finish);
+                    els.video.addEventListener('canplay', finish);
+                    setTimeout(finish, 2200);
+                });
+
+                try {
+                    await els.video.play();
+                } catch (_) {
+                    // Se il browser blocca autoplay prima del primo tocco, riprende al primo touch
+                    const resumeOnTouch = () => {
+                        els.video.play().catch(() => {});
+                        window.removeEventListener('touchstart', resumeOnTouch);
+                        window.removeEventListener('click', resumeOnTouch);
+                    };
+                    window.addEventListener('touchstart', resumeOnTouch, { passive: true });
+                    window.addEventListener('click', resumeOnTouch);
+                }
 
                 state.mode = 'camera';
                 els.demoBanner.classList.add('hidden');
                 els.badgeSensorMode.textContent = 'SENSORE';
                 resizeViewfinder();
                 showToast('Fotocamera attiva — Acquisizione RAW locale');
-            } catch (_) {
-                enableDemoMode();
+            } catch (err) {
+                const name = (err && err.name) ? err.name : '';
+                let reason = '';
+                if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+                    reason = 'Permesso camera negato — tocca "Camera" o consenti nel browser';
+                } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+                    reason = 'Fotocamera occupata da un\'altra app — chiudila e premi Camera';
+                } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+                    reason = 'Nessuna fotocamera rilevata — usa Scatta Nativo';
+                } else if (typeof window.isSecureContext !== 'undefined' && !window.isSecureContext) {
+                    reason = 'Live richiede HTTPS — usa Scatta Nativo';
+                } else {
+                    reason = 'Camera non attiva — tocca "Camera" o "Scatta Nativo"';
+                }
+                enableDemoMode(reason);
+                if (isUserGesture) showToast(reason, 3200);
             }
         }
 
-        function enableDemoMode() {
+        function enableDemoMode(reasonText = '') {
             state.mode = 'demo';
             els.demoBanner.classList.remove('hidden');
-            els.demoBarText.textContent = `DEMO: ${DEMO_SCENES[state.demoSceneIdx]} (${state.demoSceneIdx + 1}/${DEMO_SCENES.length})`;
+            els.demoBarText.textContent = reasonText || `DEMO: ${DEMO_SCENES[state.demoSceneIdx]} (${state.demoSceneIdx + 1}/${DEMO_SCENES.length})`;
             els.badgeSensorMode.textContent = 'DEMO';
             resizeViewfinder();
         }
@@ -5741,7 +5826,7 @@
                 showToast('1° fotogramma annullato');
             });
 
-            // Demo Controls
+            // Demo & Ripristino Fotocamera (Live + Scatta Nativo)
             els.btnCycleDemo.addEventListener('click', () => {
                 playDialTick();
                 state.demoSceneIdx = (state.demoSceneIdx + 1) % DEMO_SCENES.length;
@@ -5750,8 +5835,28 @@
             });
             els.btnRetryCam.addEventListener('click', () => {
                 playDialTick();
-                startCamera();
+                startCamera(true);
             });
+            if (els.badgeSensorMode) {
+                els.badgeSensorMode.style.cursor = 'pointer';
+                els.badgeSensorMode.addEventListener('click', () => {
+                    if (state.mode !== 'camera') {
+                        playDialTick();
+                        startCamera(true);
+                    }
+                });
+            }
+            if (els.btnNativeCamera && els.nativeCameraInput) {
+                els.btnNativeCamera.addEventListener('click', () => {
+                    playDialTick();
+                    els.nativeCameraInput.click();
+                });
+                els.nativeCameraInput.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (file) importPhotoDirectlyToRoll(file);
+                    e.target.value = '';
+                });
+            }
 
             // Push/Pull live
             document.querySelectorAll('.live-push-btn').forEach(btn => {
