@@ -50,6 +50,12 @@
             -webkit-user-select: none;
         }
 
+        /* Consente la scrittura negli input testo (es. didascalia cornice e nome ricetta) */
+        input[type="text"] {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
         /* Nasconde scrollbar sulle barre scorrevoli pellicole */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
@@ -104,6 +110,22 @@
         .shutter-btn-inner {
             box-shadow: inset 0 2px 5px rgba(255,255,255,0.45), inset 0 -3px 6px rgba(0,0,0,0.35);
         }
+
+        /* Gesti diretti fluidi sul mirino e sulla tendina split */
+        #vf-canvas, #detail-split-handle {
+            touch-action: none;
+        }
+
+        /* Stile fori pellicola per il Provino a Contatto */
+        .contact-sprockets {
+            background-image: repeating-linear-gradient(
+                to right,
+                transparent 0px,
+                transparent 12px,
+                #27272a 12px,
+                #27272a 24px
+            );
+        }
     </style>
 </head>
 <body class="font-sans antialiased bg-body text-zinc-100 flex justify-center">
@@ -122,14 +144,14 @@
             <div class="flex items-center gap-1.5 min-w-0">
                 <div class="w-2 h-2 rounded-full bg-amberled shadow-[0_0_8px_#f59e0b] shrink-0"></div>
                 <span class="font-mono font-bold tracking-wider text-xs text-zinc-100">RAWLOG</span>
-                <span id="badge-sensor-mode" class="hidden min-[380px]:inline-block px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 font-mono text-[9px] text-amberled">
-                    RAW LOCALE
+                <span id="badge-sensor-mode" class="hidden min-[395px]:inline-block px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 font-mono text-[9px] text-amberled">
+                    RAW
                 </span>
             </div>
 
             <!-- Controlli rapidi in alto -->
             <div class="flex items-center gap-1 shrink-0">
-                <!-- Toggle Data al Quarzo (attivabile/removibile) -->
+                <!-- Toggle Data al Quarzo -->
                 <button id="btn-live-date" class="px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold border transition active:scale-95" title="Attiva o togli la data sulla foto">
                     DATA ON
                 </button>
@@ -153,7 +175,7 @@
                 </button>
 
                 <!-- Pannello Controlli Manuali -->
-                <button id="btn-manual-drawer" class="p-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 transition active:scale-95" title="Controlli manuali e importazione">
+                <button id="btn-manual-drawer" class="p-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 transition active:scale-95" title="Controlli manuali, data al quarzo e importazione">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" d="M4 7h16M4 17h16M9 4v6M15 14v6"/>
                     </svg>
@@ -161,19 +183,29 @@
             </div>
         </header>
 
-        <!-- Barra avviso Modalità Demo (visibile solo se fotocamera non attiva) -->
+        <!-- Barra avviso Modalità Demo (visibile solo se fotocamera non attiva o foto importata) -->
         <div id="demo-banner" class="hidden shrink-0 px-3 py-1.5 bg-amber-950/50 border-b border-amber-800/60 flex items-center justify-between gap-2">
             <span id="demo-bar-text" class="font-mono text-[10px] text-amber-300 truncate">
-                MODALITÀ DEMO: Scena 1/3
+                DEMO: Scena 1/3
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
                 <button id="btn-cycle-demo" class="px-2 py-1 rounded bg-zinc-900 border border-amber-700/70 font-mono text-[10px] text-amber-200 active:scale-95 transition">
-                    Cambia Scena
+                    Scena
                 </button>
                 <button id="btn-retry-cam" class="px-2 py-1 rounded bg-amberled text-black font-mono text-[10px] font-bold active:scale-95 transition">
-                    Usa Camera
+                    Camera
                 </button>
             </div>
+        </div>
+
+        <!-- Barra stato Doppia Esposizione (attiva dopo il 1° scatto) -->
+        <div id="double-exp-banner" class="hidden shrink-0 px-3 py-1.5 bg-cyan-950/60 border-b border-cyan-700/60 flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] text-cyan-200 truncate">
+                2× ESPOSIZIONE: scatta il 2° fotogramma sovrapposto
+            </span>
+            <button id="btn-cancel-double" class="px-2 py-0.5 rounded bg-zinc-900 border border-cyan-600/80 font-mono text-[10px] text-cyan-200 active:scale-95 transition shrink-0">
+                Annulla 1°
+            </button>
         </div>
 
         <!-- ================= MIRINO LIVE (VIEWFINDER) ================= -->
@@ -196,22 +228,39 @@
                     <div class="w-1.5 h-1.5 rounded-full bg-amberled"></div>
                 </div>
 
-                <!-- HUD Analogico Sovrapposto -->
-                <div class="pointer-events-none absolute top-2 left-2 flex items-center gap-1.5">
-                    <span id="hud-film-label" class="px-1.5 py-0.5 rounded bg-black/70 border border-zinc-700/80 font-mono text-[10px] font-semibold text-amberled">
-                        KODAK GOLD '94
-                    </span>
-                    <span id="hud-iso-label" class="px-1.5 py-0.5 rounded bg-black/70 border border-zinc-800 font-mono text-[10px] text-zinc-300">
-                        ISO 200
-                    </span>
+                <!-- HUD Analogico Sovrapposto (nascondibile con doppio tap = Mirino Pulito) -->
+                <div id="vf-hud-overlay" class="pointer-events-none absolute inset-0">
+                    <div class="absolute top-2 left-2 flex items-center gap-1.5">
+                        <span id="hud-film-label" class="px-1.5 py-0.5 rounded bg-black/70 border border-zinc-700/80 font-mono text-[10px] font-semibold text-amberled">
+                            KODAK GOLD '94
+                        </span>
+                        <span id="hud-iso-label" class="px-1.5 py-0.5 rounded bg-black/70 border border-zinc-800 font-mono text-[10px] text-zinc-300">
+                            ISO 200
+                        </span>
+                    </div>
+
+                    <div class="absolute top-2 right-2 flex items-center gap-1">
+                        <span id="hud-push-label" class="hidden px-1.5 py-0.5 rounded bg-black/70 border border-amber-600/80 font-mono text-[10px] text-amber-300">
+                            +1
+                        </span>
+                        <span id="hud-bokeh-label" class="hidden px-1.5 py-0.5 rounded bg-black/70 border border-amber-700/70 font-mono text-[10px] text-amber-300">
+                            f/2.0
+                        </span>
+                        <span id="hud-ev-label" class="px-1.5 py-0.5 rounded bg-black/70 border border-zinc-800 font-mono text-[10px] text-zinc-300">
+                            EV 0.0
+                        </span>
+                    </div>
+
+                    <!-- Suggerimento discreto gesti sul mirino -->
+                    <div id="vf-gesture-hint" class="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-black/60 border border-zinc-800/80 font-mono text-[9px] text-zinc-400">
+                        ↔ Pellicola • ↕ EV • 2×Tap Pulito
+                    </div>
                 </div>
 
-                <div class="pointer-events-none absolute top-2 right-2 flex items-center gap-1">
-                    <span id="hud-bokeh-label" class="hidden px-1.5 py-0.5 rounded bg-black/70 border border-amber-700/70 font-mono text-[10px] text-amber-300">
-                        f/2.0
-                    </span>
-                    <span id="hud-ev-label" class="px-1.5 py-0.5 rounded bg-black/70 border border-zinc-800 font-mono text-[10px] text-zinc-300">
-                        EV 0.0
+                <!-- Overlay Feedback Gesto (appare solo mentre scorri pellicola/EV) -->
+                <div id="vf-swipe-indicator" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <span id="vf-swipe-text" class="px-3 py-1.5 rounded-lg bg-black/80 border border-amberled/70 font-mono text-xs font-bold text-amberled shadow-lg">
+                        EV +0.0
                     </span>
                 </div>
 
@@ -220,7 +269,7 @@
             </div>
 
             <!-- ================= PANNELLO CONTROLLI MANUALI LIVE (DRAWER) ================= -->
-            <div id="manual-drawer" class="hidden absolute inset-x-2 top-2 z-30 rounded-xl bg-chassis/95 backdrop-blur-md border border-zinc-700/90 p-3 shadow-2xl space-y-3 max-h-[85%] overflow-y-auto">
+            <div id="manual-drawer" class="hidden absolute inset-x-2 top-2 z-30 rounded-xl bg-chassis/95 backdrop-blur-md border border-zinc-700/90 p-3 shadow-2xl space-y-3 max-h-[90%] overflow-y-auto">
                 <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
                     <span class="font-mono text-xs font-bold text-amberled">CONTROLLI MANUALI SENSORE</span>
                     <button id="btn-close-drawer" class="px-2 py-0.5 rounded bg-zinc-800 font-mono text-[10px] text-zinc-300 active:scale-95">
@@ -238,6 +287,17 @@
                         <button id="btn-orient-landscape" class="py-1.5 rounded-lg font-mono text-[10px] font-semibold border transition active:scale-95">
                             Orizzontale
                         </button>
+                    </div>
+                </div>
+
+                <!-- Sviluppo Chimico Push / Pull live -->
+                <div class="space-y-1">
+                    <span class="block font-mono text-[10px] text-zinc-400">SVILUPPO PUSH / PULL (TIRAGGIO ISO)</span>
+                    <div class="grid grid-cols-4 gap-1">
+                        <button data-livepush="-1" class="live-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">-1</button>
+                        <button data-livepush="0" class="live-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">STD</button>
+                        <button data-livepush="1" class="live-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">+1</button>
+                        <button data-livepush="2" class="live-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">+2</button>
                     </div>
                 </div>
 
@@ -277,8 +337,32 @@
                     <input id="slider-live-bokeh" type="range" min="0" max="100" step="5" value="0" class="w-full analog-slider">
                 </div>
 
-                <!-- Opzioni Salvataggio & Importazione -->
+                <!-- Timbro Data al Quarzo Default -->
+                <div class="space-y-1.5 pt-2 border-t border-zinc-800">
+                    <span class="block font-mono text-[10px] text-zinc-400">TIMBRO DATA AL QUARZO (DEFAULT)</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="btn-live-date-year" class="py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
+                            Anno: Pellicola
+                        </button>
+                        <button id="btn-live-date-order" class="py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
+                            Ordine: 'AA MM GG
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Preferenze Ergonomia, Aptico, HUD, Salvataggio -->
                 <div class="pt-2 border-t border-zinc-800 space-y-2">
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="btn-toggle-haptics" class="py-2 px-2 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-between font-mono text-[10px] active:scale-95 transition">
+                            <span class="text-zinc-300">APTICO</span>
+                            <span id="badge-haptics" class="px-1.5 py-0.5 rounded bg-amberled text-black font-bold">ON</span>
+                        </button>
+                        <button id="btn-toggle-clean-hud" class="py-2 px-2 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-between font-mono text-[10px] active:scale-95 transition">
+                            <span class="text-zinc-300">HUD PULITO</span>
+                            <span id="badge-clean-hud" class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold">OFF</span>
+                        </button>
+                    </div>
+
                     <button id="btn-toggle-autosave" class="w-full py-2 px-3 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-between font-mono text-[10px] active:scale-[0.99] transition">
                         <span class="text-zinc-300">AUTO-SALVA JPG SUL TELEFONO</span>
                         <span id="badge-autosave" class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold">OFF</span>
@@ -297,21 +381,32 @@
         </main>
 
         <!-- ================= SELETTORE PELLICOLE & OTTURATORE ================= -->
-        <footer class="shrink-0 z-20 bg-chassis border-t border-zinc-800/90 pt-2 pb-3 px-2.5 space-y-2.5">
+        <footer class="shrink-0 z-20 bg-chassis border-t border-zinc-800/90 pt-2 pb-3 px-2.5 space-y-2">
 
-            <!-- Filtri per Decennio -->
-            <div class="flex items-center justify-between gap-1">
+            <!-- Filtri per Decennio + Doppia Esposizione + Contatore -->
+            <div class="flex items-center justify-between gap-1.5">
                 <div id="era-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                    <button data-era="all" class="era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">TUTTE</button>
-                    <button data-era="70s" class="era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">'70</button>
-                    <button data-era="80s" class="era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">'80</button>
-                    <button data-era="90s" class="era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">'90</button>
-                    <button data-era="raw" class="era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">RAW</button>
+                    <button data-era="all" class="era-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold transition">TUTTE</button>
+                    <button data-era="70s" class="era-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold transition">'70</button>
+                    <button data-era="80s" class="era-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold transition">'80</button>
+                    <button data-era="90s" class="era-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold transition">'90</button>
+                    <button data-era="raw" class="era-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold transition">RAW</button>
                 </div>
-                <span id="counter-exposures" class="font-mono text-[10px] text-zinc-400 shrink-0">
-                    EXP 00
-                </span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- Pulsante Doppia Esposizione -->
+                    <button id="btn-double-exp" class="px-2 py-1 rounded-md font-mono text-[10px] font-bold border transition active:scale-95" title="Attiva Doppia Esposizione su pellicola">
+                        2× OFF
+                    </button>
+                    <span id="counter-exposures" class="font-mono text-[10px] text-zinc-400">
+                        EXP 00
+                    </span>
+                </div>
             </div>
+
+            <!-- Guida rapida della pellicola selezionata -->
+            <p id="live-film-hint" class="font-mono text-[10px] text-zinc-400 truncate px-0.5">
+                Ideale per sole caldo, tramonti dorati e colori estivi anni '90.
+            </p>
 
             <!-- Rullino Selettore Pellicole -->
             <div id="live-film-strip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -321,8 +416,8 @@
             <!-- Barra Otturatore Principale -->
             <div class="flex items-center justify-between px-3 pt-0.5">
                 <!-- Pulsante Rullino Locale (Camera Oscura) -->
-                <button id="btn-open-roll" class="relative w-12 h-12 rounded-lg bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center active:scale-95 transition" title="Apri Rullino Locale e Camera Oscura">
-                    <img id="roll-thumb-img" src="" alt="Rullino" class="hidden w-full h-full object-cover">
+                <button id="btn-open-roll" class="relative w-12 h-12 rounded-none bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center active:scale-95 transition" title="Apri Rullino Locale, Provino e Camera Oscura">
+                    <img id="roll-thumb-img" src="" alt="Rullino" class="hidden w-full h-full object-cover rounded-none">
                     <div id="roll-thumb-empty" class="flex flex-col items-center justify-center text-zinc-500">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <rect x="3" y="5" width="18" height="14" rx="2"/>
@@ -330,13 +425,13 @@
                             <path d="M21 16l-5-5-4 4-2-2-5 5"/>
                         </svg>
                     </div>
-                    <span id="roll-count-badge" class="hidden absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 font-mono text-[9px] font-bold text-amberled">0</span>
+                    <span id="roll-count-badge" class="hidden absolute bottom-0 right-0 px-1 bg-black/85 font-mono text-[9px] font-bold text-amberled">0</span>
                 </button>
 
                 <!-- Pulsante Otturatore Meccanico -->
-                <button id="btn-shutter" class="shutter-btn-outer w-[70px] h-[70px] rounded-full bg-zinc-800 border-2 border-zinc-600 p-1.5 flex items-center justify-center active:scale-95 transition" title="Scatta foto RAW + Pellicola">
+                <button id="btn-shutter" class="shutter-btn-outer w-[68px] h-[68px] rounded-full bg-zinc-800 border-2 border-zinc-600 p-1.5 flex items-center justify-center active:scale-95 transition" title="Scatta foto RAW + Pellicola">
                     <span class="shutter-btn-inner w-full h-full rounded-full bg-zinc-100 border-2 border-zinc-900 flex items-center justify-center">
-                        <span class="w-4 h-4 rounded-full bg-shutterred/90"></span>
+                        <span id="shutter-dot" class="w-4 h-4 rounded-full bg-shutterred/90 transition-colors"></span>
                     </span>
                 </button>
 
@@ -350,23 +445,30 @@
             </div>
         </footer>
 
-        <!-- ================= MODALE RULLINO LOCALE & CAMERA OSCURA ================= -->
+        <!-- ================= MODALE RULLINO LOCALE, PROVINO & CAMERA OSCURA ================= -->
         <div id="roll-modal" class="hidden fixed inset-0 z-40 flex justify-center bg-black/95">
             <div class="w-full max-w-[520px] h-[100dvh] bg-body border-x border-zinc-900 flex flex-col overflow-hidden">
 
-                <!-- Header Griglia Rullino -->
-                <div id="roll-grid-header" class="shrink-0 px-3 py-2.5 bg-chassis border-b border-zinc-800 flex items-center justify-between">
-                    <div>
-                        <h2 class="font-mono text-xs font-bold text-zinc-100">RULLINO LOCALE (NO CLOUD)</h2>
-                        <p id="roll-subtitle" class="font-mono text-[10px] text-zinc-400">0 negativi RAW salvati in locale</p>
+                <!-- Header Griglia Rullino / Provino -->
+                <div id="roll-grid-header" class="shrink-0 px-3 py-2.5 bg-chassis border-b border-zinc-800 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <h2 class="font-mono text-xs font-bold text-zinc-100 truncate">RULLINO LOCALE</h2>
+                        <p id="roll-subtitle" class="font-mono text-[10px] text-zinc-400 truncate">0 negativi RAW</p>
                     </div>
-                    <button id="btn-close-roll" class="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 active:scale-95 transition">
-                        Torna al Mirino
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <!-- Switch vista Griglia / Provino a Contatto -->
+                        <div class="flex rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
+                            <button id="btn-roll-mode-grid" class="px-2 py-1 font-mono text-[10px] font-bold transition">Griglia</button>
+                            <button id="btn-roll-mode-contact" class="px-2 py-1 font-mono text-[10px] font-bold transition">Provino</button>
+                        </div>
+                        <button id="btn-close-roll" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 active:scale-95 transition">
+                            Mirino
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Vista Griglia Rullino -->
-                <div id="roll-grid-view" class="flex-1 min-h-0 overflow-y-auto p-3">
+                <!-- Vista Griglia / Provino Rullino -->
+                <div id="roll-grid-view" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
                     <div id="roll-empty-state" class="h-full flex flex-col items-center justify-center text-center px-6 space-y-3">
                         <div class="w-14 h-14 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500">
                             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
@@ -378,8 +480,30 @@
                         <p class="text-xs text-zinc-500">Scatta una foto oppure importa un'immagine dai controlli manuali per svilupparla in Camera Oscura.</p>
                     </div>
 
+                    <!-- Barra Esporta Provino (visibile solo in modalità Provino con almeno 1 foto) -->
+                    <div id="contact-sheet-bar" class="hidden flex items-center justify-between bg-zinc-950 border border-zinc-800 px-3 py-2">
+                        <span class="font-mono text-[10px] text-amberled font-bold">PROVINO A CONTATTO 35mm</span>
+                        <button id="btn-export-contact" class="px-2.5 py-1 rounded bg-amberled text-black font-mono text-[10px] font-bold active:scale-95 transition">
+                            Esporta Foglio
+                        </button>
+                    </div>
+
+                    <!-- Griglia standard -->
                     <div id="roll-grid-list" class="grid grid-cols-2 gap-2.5">
                         <!-- Miniatura foto scattate -->
+                    </div>
+
+                    <!-- Vista Provino a Contatto da laboratorio -->
+                    <div id="roll-contact-list" class="hidden bg-black border border-zinc-800 p-2 space-y-2">
+                        <div class="h-2.5 contact-sprockets w-full opacity-90"></div>
+                        <div class="flex items-center justify-between px-1 font-mono text-[9px] text-amberled/85">
+                            <span>RAWLOG SAFETY FILM 5063</span>
+                            <span id="contact-sheet-date">LAB LOCALE</span>
+                        </div>
+                        <div id="roll-contact-frames" class="grid grid-cols-3 gap-2">
+                            <!-- Fotogrammi numerati -->
+                        </div>
+                        <div class="h-2.5 contact-sprockets w-full opacity-90"></div>
                     </div>
                 </div>
 
@@ -387,21 +511,25 @@
                 <div id="roll-detail-view" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
 
                     <!-- Barra Superiore Camera Oscura -->
-                    <div class="shrink-0 px-2.5 py-2 bg-chassis border-b border-zinc-800 flex items-center justify-between gap-1.5">
+                    <div class="shrink-0 px-2 py-2 bg-chassis border-b border-zinc-800 flex items-center justify-between gap-1">
                         <button id="btn-back-to-grid" class="px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95 transition shrink-0">
                             ← Rullino
                         </button>
 
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-1 shrink-0">
                             <!-- Toggle Data post-scatto -->
-                            <button id="btn-detail-date" class="px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold border active:scale-95 transition">
+                            <button id="btn-detail-date" class="px-1.5 py-1.5 rounded-lg font-mono text-[10px] font-bold border active:scale-95 transition">
                                 DATA ON
                             </button>
-                            <!-- Confronta RAW Originale -->
-                            <button id="btn-compare-raw" class="px-2 py-1.5 rounded-lg bg-zinc-800 border border-zinc-600 font-mono text-[10px] font-semibold text-zinc-100 active:scale-95 transition">
-                                Tieni: RAW
+                            <!-- Confronto a tendina Split Slider RAW vs Sviluppata -->
+                            <button id="btn-toggle-split" class="px-1.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 active:scale-95 transition" title="Confronto a tendina RAW / Sviluppata">
+                                Split
                             </button>
-                            <!-- Mostra / Togli Tutto Schermo per valutare bene l'editing -->
+                            <!-- Confronta RAW Originale (pressione) -->
+                            <button id="btn-compare-raw" class="px-1.5 py-1.5 rounded-lg bg-zinc-800 border border-zinc-600 font-mono text-[10px] font-semibold text-zinc-100 active:scale-95 transition">
+                                RAW
+                            </button>
+                            <!-- Mostra / Togli Tutto Schermo -->
                             <button id="btn-toggle-fullscreen" class="px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 flex items-center gap-1 active:scale-95 transition" title="Mostra o riduci la foto a tutto schermo">
                                 <svg id="icon-fs-expand" class="w-3.5 h-3.5 text-amberled" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
@@ -409,15 +537,27 @@
                                 <svg id="icon-fs-collapse" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
                                 </svg>
-                                <span id="label-fs-toggle" class="hidden min-[360px]:inline">Intero</span>
+                                <span id="label-fs-toggle" class="hidden min-[380px]:inline">Intero</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Anteprima Foto Sviluppata (bordi sempre rigorosamente squadrati) -->
-                    <div id="detail-preview-stage" class="relative flex-1 min-h-[190px] bg-black flex items-center justify-center p-2.5 overflow-hidden transition-all">
+                    <div id="detail-preview-stage" class="relative flex-1 min-h-[180px] bg-black flex items-center justify-center p-2.5 overflow-hidden transition-all">
                         <div id="detail-photo-wrapper" class="relative inline-flex max-w-full max-h-full items-center justify-center">
-                            <img id="detail-preview-img" src="" alt="Anteprima Camera Oscura" class="max-w-full max-h-[38dvh] object-contain rounded-none shadow-[0_0_0_1px_rgba(255,255,255,0.14)] cursor-crosshair">
+                            <img id="detail-preview-img" src="" alt="Anteprima Camera Oscura" class="block max-w-full max-h-[38dvh] object-contain rounded-none shadow-[0_0_0_1px_rgba(255,255,255,0.14)] cursor-crosshair">
+
+                            <!-- Strato RAW sovrapposto per Split Slider (sempre squadrato) -->
+                            <img id="detail-split-raw-img" src="" alt="Confronto RAW" class="hidden pointer-events-none absolute inset-0 w-full h-full object-contain rounded-none">
+
+                            <!-- Tendina trascinabile Split Slider -->
+                            <div id="detail-split-handle" class="hidden absolute inset-y-0 w-8 -translate-x-1/2 flex items-center justify-center cursor-ew-resize z-20" style="left: 50%;">
+                                <div class="h-full w-[2px] bg-amberled shadow-[0_0_8px_rgba(0,0,0,0.9)]"></div>
+                                <div class="absolute w-7 h-7 rounded-full bg-amberled text-black border-2 border-black shadow-lg flex items-center justify-center font-mono text-[10px] font-bold">
+                                    ↔
+                                </div>
+                            </div>
+
                             <!-- Punto di fuoco Bokeh in Camera Oscura -->
                             <div id="detail-focus-pin" class="hidden pointer-events-none absolute w-12 h-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amberled shadow-[0_0_12px_rgba(245,158,11,0.65)] flex items-center justify-center">
                                 <div class="w-1.5 h-1.5 rounded-full bg-amberled"></div>
@@ -428,10 +568,16 @@
                         <div id="detail-status-badge" class="pointer-events-none absolute top-3 left-3 px-2 py-0.5 rounded-md bg-black/75 border border-zinc-700 font-mono text-[10px] text-amberled">
                             KODAK GOLD '94
                         </div>
+
+                        <!-- Etichette Split -->
+                        <div id="detail-split-labels" class="hidden pointer-events-none absolute bottom-3 inset-x-3 flex justify-between font-mono text-[9px] font-bold">
+                            <span class="px-1.5 py-0.5 bg-black/80 border border-zinc-700 text-zinc-200">RAW</span>
+                            <span class="px-1.5 py-0.5 bg-black/80 border border-amberled/70 text-amberled">SVILUPPATA</span>
+                        </div>
                     </div>
 
                     <!-- Schede Strumenti Camera Oscura -->
-                    <div id="dk-tools-panel" class="shrink-0 bg-chassis border-t border-zinc-800 flex flex-col max-h-[43dvh]">
+                    <div id="dk-tools-panel" class="shrink-0 bg-chassis border-t border-zinc-800 flex flex-col max-h-[45dvh]">
                         <!-- Tab Selettori -->
                         <div class="shrink-0 grid grid-cols-3 border-b border-zinc-800 bg-zinc-950/60">
                             <button data-dktab="film" class="dk-tab-btn py-2 font-mono text-[10px] font-bold border-b-2 transition">
@@ -448,11 +594,42 @@
                         <!-- Contenuto Schede Scorrevole -->
                         <div class="flex-1 overflow-y-auto p-3 space-y-3">
 
-                            <!-- TAB 1: PELLICOLE -->
-                            <div id="dktab-film" class="space-y-2">
-                                <p class="font-mono text-[10px] text-zinc-400">SVILUPPA IL NEGATIVO RAW CON UN'ALTRA PELLICOLA:</p>
-                                <div id="dk-film-grid" class="grid grid-cols-2 gap-1.5">
-                                    <!-- Popolato via JS -->
+                            <!-- TAB 1: PELLICOLE, AZIONI RAPIDE & RICETTE SALVABILI -->
+                            <div id="dktab-film" class="space-y-3">
+                                <!-- Azioni rapide intuitive -->
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    <button id="btn-dk-surprise" class="py-1.5 px-2 rounded-lg bg-zinc-900 border border-amber-700/70 font-mono text-[10px] font-bold text-amber-300 active:scale-95 transition">
+                                        Sorpresa
+                                    </button>
+                                    <button id="btn-dk-copy-style" class="py-1.5 px-2 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95 transition">
+                                        Copia Stile
+                                    </button>
+                                    <button id="btn-dk-paste-style" class="py-1.5 px-2 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-500 active:scale-95 transition" disabled>
+                                        Incolla
+                                    </button>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <p id="dk-film-hint" class="font-mono text-[10px] text-amber-300/90 bg-amber-950/25 border border-amber-900/50 rounded-lg px-2.5 py-1">
+                                        Sole caldo, tramonti dorati e colori nostalgici anni '90.
+                                    </p>
+                                    <div id="dk-film-grid" class="grid grid-cols-2 gap-1.5">
+                                        <!-- Popolato via JS -->
+                                    </div>
+                                </div>
+
+                                <!-- Le Mie Ricette Analogiche Salvate -->
+                                <div class="pt-2 border-t border-zinc-800 space-y-2">
+                                    <span class="block font-mono text-[10px] text-zinc-400">LE MIE RICETTE (PRESET PERSONALI)</span>
+                                    <div class="flex gap-1.5">
+                                        <input id="input-recipe-name" type="text" maxlength="22" placeholder="Es. Vicenza Sera..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-[10px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amberled">
+                                        <button id="btn-save-recipe" class="px-3 py-1.5 rounded-lg bg-amberled text-black font-mono text-[10px] font-bold active:scale-95 transition shrink-0">
+                                            Salva
+                                        </button>
+                                    </div>
+                                    <div id="dk-recipes-list" class="flex flex-wrap gap-1.5">
+                                        <!-- Ricette salvate in localStorage -->
+                                    </div>
                                 </div>
                             </div>
 
@@ -480,19 +657,37 @@
 
                                 <div class="space-y-1.5">
                                     <span class="block font-mono text-[10px] text-zinc-400">CARATTERE OTTICO LENTE</span>
-                                    <div class="grid grid-cols-2 gap-1.5">
-                                        <button data-bokehstyle="smooth" class="dk-bokeh-style-btn py-1.5 rounded-lg font-mono text-[10px] border transition">
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        <button data-bokehstyle="smooth" class="dk-bokeh-style-btn py-1.5 px-1 rounded-lg font-mono text-[9px] border transition">
                                             50mm Morbido
                                         </button>
-                                        <button data-bokehstyle="vintage" class="dk-bokeh-style-btn py-1.5 rounded-lg font-mono text-[10px] border transition">
-                                            Lente '70 Luci Cremose
+                                        <button data-bokehstyle="vintage" class="dk-bokeh-style-btn py-1.5 px-1 rounded-lg font-mono text-[9px] border transition">
+                                            Lente '70 Cremosa
+                                        </button>
+                                        <button data-bokehstyle="swirly" class="dk-bokeh-style-btn py-1.5 px-1 rounded-lg font-mono text-[9px] border transition">
+                                            Helios '70 Swirly
                                         </button>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- TAB 3: SETUP ORIGINALI & CORNICI SQUADRATE -->
+                            <!-- TAB 3: SETUP ORIGINALI, CHIMICA, DATA & CORNICI SQUADRATE -->
                             <div id="dktab-analog" class="hidden space-y-3">
+
+                                <!-- Sviluppo Chimico Push / Pull -->
+                                <div class="space-y-1">
+                                    <div class="flex justify-between font-mono text-[10px]">
+                                        <span class="text-zinc-400">SVILUPPO PUSH / PULL</span>
+                                        <span id="dk-val-push" class="text-amberled">STD (0)</span>
+                                    </div>
+                                    <div class="grid grid-cols-4 gap-1">
+                                        <button data-dkpush="-1" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">-1 Pull</button>
+                                        <button data-dkpush="0" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">STD</button>
+                                        <button data-dkpush="1" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">+1 Push</button>
+                                        <button data-dkpush="2" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">+2 Push</button>
+                                    </div>
+                                </div>
+
                                 <!-- Esposizione -->
                                 <div class="space-y-1">
                                     <div class="flex justify-between font-mono text-[10px]">
@@ -509,6 +704,24 @@
                                         <span id="dk-val-grain" class="text-amberled">40%</span>
                                     </div>
                                     <input id="dk-slider-grain" type="range" min="0" max="100" step="5" value="40" class="w-full analog-slider">
+                                </div>
+
+                                <!-- Pellicola Scaduta -->
+                                <div class="space-y-1">
+                                    <div class="flex justify-between font-mono text-[10px]">
+                                        <span class="text-zinc-400">PELLICOLA SCADUTA (VELATURA)</span>
+                                        <span id="dk-val-expired" class="text-amberled">0%</span>
+                                    </div>
+                                    <input id="dk-slider-expired" type="range" min="0" max="100" step="5" value="0" class="w-full analog-slider">
+                                </div>
+
+                                <!-- Flash Compatta anni '90 -->
+                                <div class="space-y-1">
+                                    <div class="flex justify-between font-mono text-[10px]">
+                                        <span class="text-zinc-400">FLASH COMPATTA ANNI '90</span>
+                                        <span id="dk-val-flash" class="text-amberled">0%</span>
+                                    </div>
+                                    <input id="dk-slider-flash" type="range" min="0" max="100" step="5" value="0" class="w-full analog-slider">
                                 </div>
 
                                 <!-- Light Leak -->
@@ -547,7 +760,26 @@
                                     <input id="dk-slider-vignette" type="range" min="0" max="100" step="5" value="25" class="w-full analog-slider">
                                 </div>
 
-                                <!-- Cornice Squadrata e Dimensione Precisa -->
+                                <!-- Personalizzazione Data al Quarzo -->
+                                <div class="space-y-2 pt-2 border-t border-zinc-800">
+                                    <span class="block font-mono text-[10px] text-zinc-400">OPZIONI TIMBRO DATA AL QUARZO</span>
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <button id="btn-dk-date-year" class="py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
+                                            Anno: Pellicola
+                                        </button>
+                                        <button id="btn-dk-date-order" class="py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
+                                            Ordine: 'AA MM GG
+                                        </button>
+                                    </div>
+                                    <div class="grid grid-cols-4 gap-1">
+                                        <button data-datecorner="tl" class="dk-datecorner-btn py-1 rounded font-mono text-[9px] border transition">Alto Sx</button>
+                                        <button data-datecorner="tr" class="dk-datecorner-btn py-1 rounded font-mono text-[9px] border transition">Alto Dx</button>
+                                        <button data-datecorner="bl" class="dk-datecorner-btn py-1 rounded font-mono text-[9px] border transition">Basso Sx</button>
+                                        <button data-datecorner="br" class="dk-datecorner-btn py-1 rounded font-mono text-[9px] border transition">Basso Dx</button>
+                                    </div>
+                                </div>
+
+                                <!-- Cornice Squadrata, Dimensione Precisa & Didascalia -->
                                 <div class="space-y-2 pt-2 border-t border-zinc-800">
                                     <span class="block font-mono text-[10px] text-zinc-400">CORNICE SQUADRATA (MAI ARROTONDATA)</span>
                                     <div class="grid grid-cols-3 gap-1.5">
@@ -560,15 +792,23 @@
                                     </div>
 
                                     <!-- Regolazione di precisione dimensione cornice -->
-                                    <div id="dk-border-size-box" class="space-y-1.5 pt-1 transition-opacity">
-                                        <div class="flex justify-between font-mono text-[10px]">
-                                            <span class="text-zinc-400">DIMENSIONE CORNICE</span>
-                                            <span id="dk-val-border-size" class="text-amberled">6.0%</span>
+                                    <div id="dk-border-size-box" class="space-y-2 pt-1 transition-opacity">
+                                        <div class="space-y-1.5">
+                                            <div class="flex justify-between font-mono text-[10px]">
+                                                <span class="text-zinc-400">DIMENSIONE CORNICE</span>
+                                                <span id="dk-val-border-size" class="text-amberled">6.0%</span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <button id="btn-border-minus" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-xs font-bold text-zinc-200 active:scale-95 transition" title="Riduci dimensione cornice (-0.5%)">−</button>
+                                                <input id="dk-slider-border-size" type="range" min="10" max="250" step="5" value="60" class="flex-1 analog-slider">
+                                                <button id="btn-border-plus" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-xs font-bold text-zinc-200 active:scale-95 transition" title="Aumenta dimensione cornice (+0.5%)">+</button>
+                                            </div>
                                         </div>
-                                        <div class="flex items-center gap-2">
-                                            <button id="btn-border-minus" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-xs font-bold text-zinc-200 active:scale-95 transition" title="Riduci dimensione cornice (-0.5%)">−</button>
-                                            <input id="dk-slider-border-size" type="range" min="10" max="250" step="5" value="60" class="flex-1 analog-slider">
-                                            <button id="btn-border-plus" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-xs font-bold text-zinc-200 active:scale-95 transition" title="Aumenta dimensione cornice (+0.5%)">+</button>
+
+                                        <!-- Didascalia opzionale sulla fascia inferiore della cornice -->
+                                        <div id="dk-caption-box" class="space-y-1">
+                                            <label for="dk-input-caption" class="block font-mono text-[10px] text-zinc-400">DIDASCALIA CORNICE (OPZIONALE)</label>
+                                            <input id="dk-input-caption" type="text" maxlength="36" placeholder="Es. Vicenza, dic '94" class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-[10px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amberled">
                                         </div>
                                     </div>
                                 </div>
@@ -597,7 +837,7 @@
         <div id="save-gallery-modal" class="hidden fixed inset-0 z-50 flex justify-center bg-black/95">
             <div class="w-full max-w-[520px] h-[100dvh] bg-body border-x border-zinc-900 flex flex-col p-3">
                 <div class="shrink-0 flex items-center justify-between pb-2 border-b border-zinc-800">
-                    <span class="font-mono text-xs font-bold text-amberled">SALVA IN FOTO / GALLERIA</span>
+                    <span id="save-modal-title" class="font-mono text-xs font-bold text-amberled">SALVA IN FOTO / GALLERIA</span>
                     <button id="btn-close-save-modal" class="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
                         Chiudi
                     </button>
@@ -643,6 +883,7 @@
                 short: 'GOLD 200',
                 era: '90s',
                 iso: 200,
+                hint: "Sole caldo, tramonti dorati e colori estivi nostalgici anni '90.",
                 badgeColor: '#f59e0b',
                 defaultBorder: 'none',
                 rMul: 1.09, gMul: 1.02, bMul: 0.87,
@@ -656,6 +897,7 @@
                 short: 'QUICK 400',
                 era: '90s',
                 iso: 400,
+                hint: "Look ruvido con ombre verdine e contrasto vivido da festa.",
                 badgeColor: '#22c55e',
                 defaultBorder: 'none',
                 rMul: 0.98, gMul: 1.07, bMul: 0.94,
@@ -669,6 +911,7 @@
                 short: 'HP5 400',
                 era: '90s',
                 iso: 400,
+                hint: "Bianco e nero classico a grana espressiva per ritratti e strada.",
                 badgeColor: '#d4d4d8',
                 defaultBorder: 'none',
                 rMul: 1.0, gMul: 1.0, bMul: 1.0,
@@ -682,6 +925,7 @@
                 short: 'SUPERIA 400',
                 era: '80s',
                 iso: 400,
+                hint: "Ottima per esterni nuvolosi, verdi brillanti e ombre fredde.",
                 badgeColor: '#10b981',
                 defaultBorder: 'none',
                 rMul: 0.96, gMul: 1.06, bMul: 1.05,
@@ -695,12 +939,13 @@
                 short: 'CINE 800T',
                 era: '80s',
                 iso: 800,
+                hint: "Ideale di notte: ombre blu-ciano e alone rosso sulle insegne.",
                 badgeColor: '#06b6d4',
                 defaultBorder: 'none',
                 rMul: 0.94, gMul: 1.02, bMul: 1.16,
                 contrast: 1.16, sat: 1.16, fade: 6,
                 shadowTint: [-14, 6, 18], highTint: [16, 4, -6],
-                grainBase: 0.45, vignetteBase: 0.34, halation: 0.55, bw: false
+                grainBase: 0.45, vignetteBase: 0.34, halation: 0.58, bw: false
             },
             {
                 id: 'agfa84',
@@ -708,6 +953,7 @@
                 short: 'VISTA 200',
                 era: '80s',
                 iso: 200,
+                hint: "Rossi intensi e contrasto pop, splendida per architettura urbana.",
                 badgeColor: '#ef4444',
                 defaultBorder: 'none',
                 rMul: 1.14, gMul: 0.99, bMul: 0.93,
@@ -721,12 +967,13 @@
                 short: 'KODA 64',
                 era: '70s',
                 iso: 64,
+                hint: "Diapositiva leggendaria: grana finissima, gialli e blu profondi.",
                 badgeColor: '#eab308',
                 defaultBorder: 'none',
                 rMul: 1.12, gMul: 1.01, bMul: 0.84,
                 contrast: 1.22, sat: 1.18, fade: 4,
                 shadowTint: [-6, 0, 10], highTint: [18, 10, -14],
-                grainBase: 0.28, vignetteBase: 0.30, halation: 0.18, bw: false
+                grainBase: 0.24, vignetteBase: 0.30, halation: 0.18, bw: false
             },
             {
                 id: 'polaroid70',
@@ -734,6 +981,7 @@
                 short: 'SX-70',
                 era: '70s',
                 iso: 150,
+                hint: "Colori morbidi da istantanea con cornice squadrata e didascalia.",
                 badgeColor: '#e7e5e4',
                 defaultBorder: 'polaroid',
                 rMul: 1.04, gMul: 1.03, bMul: 0.90,
@@ -747,6 +995,7 @@
                 short: 'AMBRA 200',
                 era: '70s',
                 iso: 200,
+                hint: "Atmosfera retrò calda e sognante con neri morbidi ambrati.",
                 badgeColor: '#d97706',
                 defaultBorder: 'none',
                 rMul: 1.16, gMul: 1.03, bMul: 0.74,
@@ -760,6 +1009,7 @@
                 short: 'RAW DNG',
                 era: 'raw',
                 iso: 100,
+                hint: "Negativo digitale neutro senza elaborazioni automatiche.",
                 badgeColor: '#71717a',
                 defaultBorder: 'none',
                 rMul: 1.0, gMul: 1.0, bMul: 1.0,
@@ -790,22 +1040,41 @@
             orientation: 'portrait', // 'portrait' | 'landscape'
             aspectBase: '4:3',       // '4:3' | '3:2' | '1:1'
             showGrid: false,
+            cleanHud: false,
+            haptics: true,
             dateStamp: true,
+            dateYearMode: 'film',    // 'film' | 'real'
+            dateOrder: 'ymd',        // 'ymd' | 'dmy'
+            dateCorner: 'br',        // 'br' | 'bl' | 'tr' | 'tl'
             autoSave: false,
             ev: 0.0,
-            grain: 0.40,
+            pushStop: 0,             // -1 | 0 | 1 | 2
+            grain: 0.35,
             lightLeak: 0.15,
             liveBokeh: 0.0,
             focusX: 0.5,
             focusY: 0.46,
 
-            // Rullino locale e Camera Oscura
+            // Doppia Esposizione
+            doubleExpArmed: false,
+            doubleExpCanvas: null,   // Contiene il 1° fotogramma RAW catturato
+
+            // Rullino locale, Provino e Camera Oscura
             photos: [],
+            rollViewMode: 'grid',    // 'grid' | 'contact'
             activeDetailPhotoId: null,
             activeDarkroomTab: 'film',
             isComparingRaw: false,
+            isSplitMode: false,
+            splitPct: 50,
             isFullscreenEdit: false,
-            confirmDeletePending: false
+            confirmDeletePending: false,
+            copiedStyle: null,
+            recipes: [],
+
+            // Stato modale salvataggio (foto singola o foglio provino)
+            saveExportDataUrl: '',
+            saveExportFilename: 'RAWLOG.jpg'
         };
 
         // =========================================================================
@@ -829,14 +1098,21 @@
             btnCycleDemo: document.getElementById('btn-cycle-demo'),
             btnRetryCam: document.getElementById('btn-retry-cam'),
 
+            doubleExpBanner: document.getElementById('double-exp-banner'),
+            btnCancelDouble: document.getElementById('btn-cancel-double'),
+
             vfContainer: document.getElementById('vf-container'),
             vfFrame: document.getElementById('vf-frame'),
             vfCanvas: document.getElementById('vf-canvas'),
             vfGrid: document.getElementById('vf-grid'),
             vfFocusPin: document.getElementById('vf-focus-pin'),
+            vfHudOverlay: document.getElementById('vf-hud-overlay'),
+            vfSwipeIndicator: document.getElementById('vf-swipe-indicator'),
+            vfSwipeText: document.getElementById('vf-swipe-text'),
             shutterFlash: document.getElementById('shutter-flash'),
             hudFilmLabel: document.getElementById('hud-film-label'),
             hudIsoLabel: document.getElementById('hud-iso-label'),
+            hudPushLabel: document.getElementById('hud-push-label'),
             hudBokehLabel: document.getElementById('hud-bokeh-label'),
             hudEvLabel: document.getElementById('hud-ev-label'),
 
@@ -852,11 +1128,19 @@
             valLiveLeak: document.getElementById('val-live-leak'),
             sliderLiveBokeh: document.getElementById('slider-live-bokeh'),
             valLiveBokeh: document.getElementById('val-live-bokeh'),
+            btnLiveDateYear: document.getElementById('btn-live-date-year'),
+            btnLiveDateOrder: document.getElementById('btn-live-date-order'),
+            btnToggleHaptics: document.getElementById('btn-toggle-haptics'),
+            badgeHaptics: document.getElementById('badge-haptics'),
+            btnToggleCleanHud: document.getElementById('btn-toggle-clean-hud'),
+            badgeCleanHud: document.getElementById('badge-clean-hud'),
             btnToggleAutosave: document.getElementById('btn-toggle-autosave'),
             badgeAutosave: document.getElementById('badge-autosave'),
             btnImportPhoto: document.getElementById('btn-import-photo'),
             btnResetLive: document.getElementById('btn-reset-live'),
 
+            btnDoubleExp: document.getElementById('btn-double-exp'),
+            liveFilmHint: document.getElementById('live-film-hint'),
             liveFilmStrip: document.getElementById('live-film-strip'),
             counterExposures: document.getElementById('counter-exposures'),
             btnOpenRoll: document.getElementById('btn-open-roll'),
@@ -864,19 +1148,28 @@
             rollThumbEmpty: document.getElementById('roll-thumb-empty'),
             rollCountBadge: document.getElementById('roll-count-badge'),
             btnShutter: document.getElementById('btn-shutter'),
+            shutterDot: document.getElementById('shutter-dot'),
             btnSwitchCam: document.getElementById('btn-switch-cam'),
 
             rollModal: document.getElementById('roll-modal'),
             rollGridHeader: document.getElementById('roll-grid-header'),
             rollSubtitle: document.getElementById('roll-subtitle'),
+            btnRollModeGrid: document.getElementById('btn-roll-mode-grid'),
+            btnRollModeContact: document.getElementById('btn-roll-mode-contact'),
             btnCloseRoll: document.getElementById('btn-close-roll'),
             rollGridView: document.getElementById('roll-grid-view'),
             rollEmptyState: document.getElementById('roll-empty-state'),
+            contactSheetBar: document.getElementById('contact-sheet-bar'),
+            btnExportContact: document.getElementById('btn-export-contact'),
             rollGridList: document.getElementById('roll-grid-list'),
+            rollContactList: document.getElementById('roll-contact-list'),
+            rollContactFrames: document.getElementById('roll-contact-frames'),
+            contactSheetDate: document.getElementById('contact-sheet-date'),
 
             rollDetailView: document.getElementById('roll-detail-view'),
             btnBackToGrid: document.getElementById('btn-back-to-grid'),
             btnDetailDate: document.getElementById('btn-detail-date'),
+            btnToggleSplit: document.getElementById('btn-toggle-split'),
             btnCompareRaw: document.getElementById('btn-compare-raw'),
             btnToggleFullscreen: document.getElementById('btn-toggle-fullscreen'),
             iconFsExpand: document.getElementById('icon-fs-expand'),
@@ -885,20 +1178,37 @@
             detailPreviewStage: document.getElementById('detail-preview-stage'),
             detailPhotoWrapper: document.getElementById('detail-photo-wrapper'),
             detailPreviewImg: document.getElementById('detail-preview-img'),
+            detailSplitRawImg: document.getElementById('detail-split-raw-img'),
+            detailSplitHandle: document.getElementById('detail-split-handle'),
+            detailSplitLabels: document.getElementById('detail-split-labels'),
             detailFocusPin: document.getElementById('detail-focus-pin'),
             detailStatusBadge: document.getElementById('detail-status-badge'),
 
             dkToolsPanel: document.getElementById('dk-tools-panel'),
             dkActionBar: document.getElementById('dk-action-bar'),
+            btnDkSurprise: document.getElementById('btn-dk-surprise'),
+            btnDkCopyStyle: document.getElementById('btn-dk-copy-style'),
+            btnDkPasteStyle: document.getElementById('btn-dk-paste-style'),
+            dkFilmHint: document.getElementById('dk-film-hint'),
             dkFilmGrid: document.getElementById('dk-film-grid'),
+            inputRecipeName: document.getElementById('input-recipe-name'),
+            btnSaveRecipe: document.getElementById('btn-save-recipe'),
+            dkRecipesList: document.getElementById('dk-recipes-list'),
+
             dkSliderBokeh: document.getElementById('dk-slider-bokeh'),
             dkValBokeh: document.getElementById('dk-val-bokeh'),
             dkSliderFocusRadius: document.getElementById('dk-slider-focus-radius'),
             dkValFocusRadius: document.getElementById('dk-val-focus-radius'),
+
+            dkValPush: document.getElementById('dk-val-push'),
             dkSliderEv: document.getElementById('dk-slider-ev'),
             dkValEv: document.getElementById('dk-val-ev'),
             dkSliderGrain: document.getElementById('dk-slider-grain'),
             dkValGrain: document.getElementById('dk-val-grain'),
+            dkSliderExpired: document.getElementById('dk-slider-expired'),
+            dkValExpired: document.getElementById('dk-val-expired'),
+            dkSliderFlash: document.getElementById('dk-slider-flash'),
+            dkValFlash: document.getElementById('dk-val-flash'),
             dkSliderLeak: document.getElementById('dk-slider-leak'),
             dkValLeak: document.getElementById('dk-val-leak'),
             dkSliderDust: document.getElementById('dk-slider-dust'),
@@ -907,17 +1217,23 @@
             dkValAberration: document.getElementById('dk-val-aberration'),
             dkSliderVignette: document.getElementById('dk-slider-vignette'),
             dkValVignette: document.getElementById('dk-val-vignette'),
+            btnDkDateYear: document.getElementById('btn-dk-date-year'),
+            btnDkDateOrder: document.getElementById('btn-dk-date-order'),
+
             dkBorderSizeBox: document.getElementById('dk-border-size-box'),
             dkSliderBorderSize: document.getElementById('dk-slider-border-size'),
             dkValBorderSize: document.getElementById('dk-val-border-size'),
             btnBorderMinus: document.getElementById('btn-border-minus'),
             btnBorderPlus: document.getElementById('btn-border-plus'),
+            dkCaptionBox: document.getElementById('dk-caption-box'),
+            dkInputCaption: document.getElementById('dk-input-caption'),
 
             btnSaveGallery: document.getElementById('btn-save-gallery'),
             btnDownloadRaw: document.getElementById('btn-download-raw'),
             btnDeletePhoto: document.getElementById('btn-delete-photo'),
 
             saveGalleryModal: document.getElementById('save-gallery-modal'),
+            saveModalTitle: document.getElementById('save-modal-title'),
             btnCloseSaveModal: document.getElementById('btn-close-save-modal'),
             saveSheetImg: document.getElementById('save-sheet-img'),
             btnNativeShare: document.getElementById('btn-native-share'),
@@ -926,17 +1242,22 @@
             toastBox: document.getElementById('toast-box')
         };
 
-        // Canvas di servizio separati (mai disegnare un canvas su sé stesso per compatibilità Safari/iOS)
+        // Canvas di servizio separati (mai disegnare un canvas su sé stesso per Safari/iOS)
         const workCanvas = document.createElement('canvas');
         const blurCanvas1 = document.createElement('canvas');
         const blurCanvas2 = document.createElement('canvas');
         const blurCanvas3 = document.createElement('canvas');
+        const swirlCanvas = document.createElement('canvas');
         const maskCanvas = document.createElement('canvas');
         const halationCanvas = document.createElement('canvas');
         const scratchDownCanvas = document.createElement('canvas');
 
+        // Cache del negativo RAW corrente in Camera Oscura per evitare flickering/ritardi
+        let activeRawImgCache = { photoId: null, img: null };
+        let redevelopToken = 0;
+
         // =========================================================================
-        // 4. AUDIO MECCANICO SINTETIZZATO (WEB AUDIO API)
+        // 4. AUDIO MECCANICO SINTETIZZATO + FEEDBACK APTICO
         // =========================================================================
         let audioCtx = null;
         function ensureAudio() {
@@ -948,10 +1269,19 @@
                 if (audioCtx && audioCtx.state === 'suspended') {
                     audioCtx.resume();
                 }
-            } catch (_) { /* Ignora se bloccato dal browser */ }
+            } catch (_) {}
+        }
+
+        function triggerHaptic(pattern) {
+            try {
+                if (state.haptics && navigator.vibrate) {
+                    navigator.vibrate(pattern);
+                }
+            } catch (_) {}
         }
 
         function playDialTick() {
+            triggerHaptic(8);
             try {
                 ensureAudio();
                 if (!audioCtx) return;
@@ -971,12 +1301,12 @@
         }
 
         function playShutterSound() {
+            triggerHaptic([18, 25, 14]);
             try {
                 ensureAudio();
                 if (!audioCtx) return;
                 const now = audioCtx.currentTime;
 
-                // Scatto tendina meccanica (rumore filtrato breve)
                 const len = Math.floor(audioCtx.sampleRate * 0.09);
                 const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
                 const ch = buf.getChannelData(0);
@@ -1001,7 +1331,6 @@
                 gain.connect(audioCtx.destination);
                 noise.start(now);
 
-                // Click specchio reflex
                 const osc = audioCtx.createOscillator();
                 const g2 = audioCtx.createGain();
                 osc.type = 'sine';
@@ -1017,7 +1346,7 @@
         }
 
         // =========================================================================
-        // 5. TOAST NOTIFICHE
+        // 5. TOAST NOTIFICHE & OVERLAY FEEDBACK GESTI
         // =========================================================================
         let toastTimer = null;
         function showToast(msg, duration = 2200) {
@@ -1029,11 +1358,22 @@
             }, duration);
         }
 
+        let swipeBadgeTimer = null;
+        function showSwipeIndicator(text) {
+            els.vfSwipeText.textContent = text;
+            els.vfSwipeIndicator.classList.remove('hidden');
+            clearTimeout(swipeBadgeTimer);
+            swipeBadgeTimer = setTimeout(() => {
+                els.vfSwipeIndicator.classList.add('hidden');
+            }, 850);
+        }
+
         // =========================================================================
-        // 6. ARCHIVIO LOCALE PERSISTENTE (INDEXEDDB — ZERO CLOUD)
+        // 6. ARCHIVIO LOCALE PERSISTENTE (INDEXEDDB + LOCALSTORAGE RICETTE)
         // =========================================================================
         const DB_NAME = 'rawlog_analog_db_v1';
         const STORE_NAME = 'photos';
+        const RECIPES_KEY = 'rawlog_custom_recipes_v1';
         let dbInstance = null;
 
         function openLocalDB() {
@@ -1096,6 +1436,22 @@
             } catch (_) {}
         }
 
+        function loadRecipes() {
+            try {
+                const raw = localStorage.getItem(RECIPES_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                state.recipes = Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                state.recipes = [];
+            }
+        }
+
+        function persistRecipes() {
+            try {
+                localStorage.setItem(RECIPES_KEY, JSON.stringify(state.recipes));
+            } catch (_) {}
+        }
+
         // =========================================================================
         // 7. SCENE DEMO PROCEDURALI (FALLBACK SE FOTOCAMERA NON ACCESSIBILE)
         // =========================================================================
@@ -1110,7 +1466,6 @@
             const cy = h * 0.46;
 
             if (sceneIdx === 0) {
-                // SCENA 1: Tramonto mediterraneo con faro/soggetto in primo piano
                 const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
                 sky.addColorStop(0, '#2a4d7c');
                 sky.addColorStop(0.55, '#d97a54');
@@ -1118,7 +1473,6 @@
                 ctx.fillStyle = sky;
                 ctx.fillRect(0, 0, w, h * 0.62);
 
-                // Sole basso
                 const sunX = w * 0.68;
                 const sunY = h * 0.44;
                 const sunGrad = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, w * 0.24);
@@ -1128,7 +1482,6 @@
                 ctx.fillStyle = sunGrad;
                 ctx.fillRect(0, 0, w, h * 0.65);
 
-                // Mare con riflessi animati
                 const sea = ctx.createLinearGradient(0, h * 0.60, 0, h);
                 sea.addColorStop(0, '#3a4a6b');
                 sea.addColorStop(0.4, '#243554');
@@ -1143,7 +1496,6 @@
                     ctx.fillRect(sunX - rw / 2, ry, rw, 2.5);
                 }
 
-                // Scogliera lontana
                 ctx.fillStyle = '#2b2a36';
                 ctx.beginPath();
                 ctx.moveTo(0, h * 0.62);
@@ -1152,19 +1504,15 @@
                 ctx.closePath();
                 ctx.fill();
 
-                // Soggetto nitido in primo piano (vespa/lampione/figura stilizzata + fiori)
                 ctx.fillStyle = '#1b1a22';
                 ctx.fillRect(0, h * 0.80, w, h * 0.20);
-                // Soggetto centrale (persona di profilo con macchina fotografica)
                 ctx.fillStyle = '#e2c5a6';
                 ctx.beginPath();
                 ctx.arc(cx, cy, Math.min(w, h) * 0.11, 0, Math.PI * 2);
                 ctx.fill();
-                // Occhiali vintage
                 ctx.fillStyle = '#18181b';
                 ctx.fillRect(cx - w * 0.07, cy - h * 0.02, w * 0.06, h * 0.032);
                 ctx.fillRect(cx + w * 0.01, cy - h * 0.02, w * 0.06, h * 0.032);
-                // Giacca denim anni '70/'90
                 ctx.fillStyle = '#2d4b73';
                 ctx.beginPath();
                 ctx.moveTo(cx - w * 0.22, h);
@@ -1172,7 +1520,6 @@
                 ctx.quadraticCurveTo(cx + w * 0.19, cy + h * 0.12, cx + w * 0.22, h);
                 ctx.closePath();
                 ctx.fill();
-                // Colletto bianco
                 ctx.fillStyle = '#f4ede1';
                 ctx.beginPath();
                 ctx.moveTo(cx - w * 0.05, cy + h * 0.11);
@@ -1181,7 +1528,6 @@
                 ctx.closePath();
                 ctx.fill();
             } else if (sceneIdx === 1) {
-                // SCENA 2: Strada notturna Neon anni '80 (perfetta per Neon 800T e Bokeh luci)
                 const bg = ctx.createLinearGradient(0, 0, 0, h);
                 bg.addColorStop(0, '#070b18');
                 bg.addColorStop(0.6, '#14172b');
@@ -1189,12 +1535,10 @@
                 ctx.fillStyle = bg;
                 ctx.fillRect(0, 0, w, h);
 
-                // Palazzi sullo sfondo
                 ctx.fillStyle = '#101424';
                 ctx.fillRect(w * 0.05, h * 0.14, w * 0.26, h * 0.56);
                 ctx.fillRect(w * 0.68, h * 0.10, w * 0.28, h * 0.60);
 
-                // Luci neon sullo sfondo (ideali per testare Bokeh e Halation)
                 const neonLights = [
                     { x: 0.18, y: 0.28, r: 0.038, c: '#ff2e63' },
                     { x: 0.26, y: 0.36, r: 0.025, c: '#08d9d6' },
@@ -1218,7 +1562,6 @@
                     ctx.fill();
                 });
 
-                // Insegna "CINEMA" retro
                 ctx.strokeStyle = '#ff3b6b';
                 ctx.lineWidth = Math.max(2, w * 0.008);
                 ctx.strokeRect(w * 0.30, h * 0.18, w * 0.40, h * 0.10);
@@ -1228,11 +1571,9 @@
                 ctx.textBaseline = 'middle';
                 ctx.fillText('CINEMA 88', w * 0.50, h * 0.23);
 
-                // Auto sportiva anni '80 / soggetto centrale a fuoco
                 ctx.fillStyle = '#1f2336';
                 ctx.fillRect(0, h * 0.68, w, h * 0.32);
 
-                // Cofano rosso fuoco
                 ctx.fillStyle = '#c81e32';
                 ctx.beginPath();
                 ctx.moveTo(w * 0.22, h * 0.72);
@@ -1242,7 +1583,6 @@
                 ctx.closePath();
                 ctx.fill();
 
-                // Parabrezza scuro
                 ctx.fillStyle = '#111827';
                 ctx.beginPath();
                 ctx.moveTo(w * 0.34, h * 0.52);
@@ -1252,21 +1592,18 @@
                 ctx.closePath();
                 ctx.fill();
 
-                // Fari anteriori luminosi
                 ctx.fillStyle = '#fff9db';
                 ctx.fillRect(w * 0.27, h * 0.62, w * 0.11, h * 0.045);
                 ctx.fillRect(w * 0.62, h * 0.62, w * 0.11, h * 0.045);
                 ctx.fillStyle = '#e5e7eb';
                 ctx.fillRect(w * 0.44, h * 0.64, w * 0.12, h * 0.04);
             } else {
-                // SCENA 3: Ritratto interno con finestra e piante (perfetto per Gold '94, HP5, SX-70)
                 const wall = ctx.createLinearGradient(0, 0, w, h);
                 wall.addColorStop(0, '#dfd6c5');
                 wall.addColorStop(1, '#b8a993');
                 ctx.fillStyle = wall;
                 ctx.fillRect(0, 0, w, h);
 
-                // Finestra luminosa laterale
                 ctx.fillStyle = '#f8fafc';
                 ctx.fillRect(w * 0.06, h * 0.10, w * 0.28, h * 0.48);
                 ctx.strokeStyle = '#7c6f5e';
@@ -1279,7 +1616,6 @@
                 ctx.lineTo(w * 0.34, h * 0.34);
                 ctx.stroke();
 
-                // Pianta verde sullo sfondo
                 ctx.fillStyle = '#2f5d3a';
                 for (let i = 0; i < 6; i++) {
                     const ang = -Math.PI * 0.8 + i * 0.35;
@@ -1290,25 +1626,19 @@
                 ctx.fillStyle = '#9c5233';
                 ctx.fillRect(w * 0.76, h * 0.52, w * 0.12, h * 0.14);
 
-                // Tavolino in legno
                 ctx.fillStyle = '#5c3d28';
                 ctx.fillRect(0, h * 0.66, w, h * 0.34);
 
-                // Soggetto centrale: vecchia fotocamera analogica + tazza caffè
                 const camW = Math.min(w, h) * 0.42;
                 const camH = camW * 0.62;
                 const camX = cx - camW / 2;
                 const camY = cy - camH * 0.15;
 
-                // Calotta argentata
                 ctx.fillStyle = '#d4d4d8';
                 ctx.fillRect(camX, camY, camW, camH * 0.28);
-                // Pentaprisma
                 ctx.fillRect(camX + camW * 0.32, camY - camH * 0.18, camW * 0.36, camH * 0.18);
-                // Corpo in pelle nera
                 ctx.fillStyle = '#18181b';
                 ctx.fillRect(camX, camY + camH * 0.28, camW, camH * 0.72);
-                // Obiettivo 50mm
                 ctx.fillStyle = '#27272a';
                 ctx.beginPath();
                 ctx.arc(cx, camY + camH * 0.60, camH * 0.36, 0, Math.PI * 2);
@@ -1316,7 +1646,6 @@
                 ctx.strokeStyle = '#a1a1aa';
                 ctx.lineWidth = Math.max(2, camW * 0.02);
                 ctx.stroke();
-                // Lente vetro con riflesso ciano/ambra
                 const lensGrad = ctx.createRadialGradient(cx - camH * 0.08, camY + camH * 0.52, 2, cx, camY + camH * 0.60, camH * 0.24);
                 lensGrad.addColorStop(0, '#67e8f9');
                 lensGrad.addColorStop(0.45, '#1e3a5f');
@@ -1329,10 +1658,8 @@
         }
 
         // =========================================================================
-        // 8. MOTORE DI SVILUPPO ANALOGICO (BOKEH + PELLICOLA + DATA + CORNICI)
+        // 8. MOTORE DI SVILUPPO ANALOGICO (BOKEH + CHIMICA + FLASH + DATA + CORNICI)
         // =========================================================================
-
-        // Verifica affidabile supporto ctx.filter blur
         const SUPPORTS_CTX_FILTER = (() => {
             try {
                 const c = document.createElement('canvas');
@@ -1344,9 +1671,6 @@
             }
         })();
 
-        /**
-         * Genera una copia sfocata su targetCanvas (con fallback downscale/upscale per Safari/WebView).
-         */
         function renderBlurredCopy(srcCanvas, targetCanvas, radiusPx) {
             const w = srcCanvas.width;
             const h = srcCanvas.height;
@@ -1363,12 +1687,10 @@
             if (SUPPORTS_CTX_FILTER) {
                 tctx.save();
                 tctx.filter = `blur(${radiusPx.toFixed(1)}px)`;
-                // Estende leggermente i bordi per evitare aloni trasparenti sui margini
                 const bleed = Math.ceil(radiusPx * 1.4);
                 tctx.drawImage(srcCanvas, -bleed, -bleed, w + bleed * 2, h + bleed * 2);
                 tctx.restore();
             } else {
-                // Fallback universale: downscale morbido + upscale bilineare
                 const factor = Math.max(2, Math.min(18, Math.round(radiusPx * 0.75)));
                 const dw = Math.max(8, Math.round(w / factor));
                 const dh = Math.max(8, Math.round(h / factor));
@@ -1386,8 +1708,10 @@
         }
 
         /**
-         * Bokeh ottico realistico multi-piano: mantiene il soggetto perfettamente a fuoco
-         * e sfuma progressivamente lo sfondo in 3 piani ottici omogenei.
+         * Bokeh ottico multi-piano con 3 caratteri lente:
+         * - 'smooth': 50mm moderno cremoso
+         * - 'vintage': Lente '70 con alte luci enfatiche sullo sfondo
+         * - 'swirly': Helios 44-2 con leggera rotazione tangenziale dello sfondo
          */
         function applyOpticalBokeh(ctx, w, h, opts, isLive) {
             const strength = Math.max(0, Math.min(1, opts.bokeh || 0));
@@ -1397,33 +1721,45 @@
             const fy = (opts.focusY !== undefined ? opts.focusY : 0.46) * h;
             const baseDim = Math.min(w, h);
             const focusRadius = Math.max(0.12, Math.min(0.65, opts.focusRadius || 0.34)) * baseDim;
-            const maxBlur = baseDim * (isLive ? 0.022 : 0.032) * strength;
+            const maxBlur = baseDim * (isLive ? 0.022 : 0.034) * strength;
 
-            // Copia pulita della sorgente nitida
             blurCanvas1.width = w;
             blurCanvas1.height = h;
-            const sharpCtx = blurCanvas1.getContext('2d');
-            sharpCtx.drawImage(ctx.canvas, 0, 0);
+            blurCanvas1.getContext('2d').drawImage(ctx.canvas, 0, 0);
 
-            // Piano sfocatura medio
             renderBlurredCopy(blurCanvas1, blurCanvas2, maxBlur * 0.48);
 
-            // Piano sfocatura lontano (in modalità live usiamo 2 piani per fluidità, in Camera Oscura 3 piani)
-            const farCanvas = isLive ? blurCanvas2 : blurCanvas3;
             if (!isLive) {
                 renderBlurredCopy(blurCanvas1, blurCanvas3, maxBlur);
-                // Carattere lente '70: enfatizza leggermente le alte luci sullo sfondo sfocato
+
                 if (opts.bokehStyle === 'vintage') {
                     const b3 = blurCanvas3.getContext('2d');
                     b3.save();
                     b3.globalCompositeOperation = 'lighter';
-                    b3.globalAlpha = 0.14 * strength;
+                    b3.globalAlpha = 0.16 * strength;
                     b3.drawImage(blurCanvas2, 0, 0);
                     b3.restore();
+                } else if (opts.bokehStyle === 'swirly') {
+                    // Simula il celebre vortice ottico Helios 44-2 attorno al punto di fuoco
+                    swirlCanvas.width = w;
+                    swirlCanvas.height = h;
+                    const sctx = swirlCanvas.getContext('2d');
+                    sctx.clearRect(0, 0, w, h);
+                    sctx.drawImage(blurCanvas3, 0, 0);
+                    const angles = [-0.045 * strength, 0.045 * strength];
+                    angles.forEach(ang => {
+                        sctx.save();
+                        sctx.translate(fx, fy);
+                        sctx.rotate(ang);
+                        sctx.scale(1.03, 1.03);
+                        sctx.globalAlpha = 0.34;
+                        sctx.drawImage(blurCanvas3, -fx, -fy);
+                        sctx.restore();
+                    });
+                    blurCanvas3.getContext('2d').drawImage(swirlCanvas, 0, 0);
                 }
             }
 
-            // Funzione helper per fondere uno strato sfocato fuori da un raggio radiale morbido
             const compositeMaskedLayer = (layerCanvas, innerR, outerR) => {
                 maskCanvas.width = w;
                 maskCanvas.height = h;
@@ -1431,7 +1767,6 @@
                 mctx.clearRect(0, 0, w, h);
                 mctx.drawImage(layerCanvas, 0, 0);
 
-                // Maschera radiale morbida (trasparente al centro -> opaca fuori)
                 mctx.globalCompositeOperation = 'destination-out';
                 const grad = mctx.createRadialGradient(fx, fy, innerR, fx, fy, outerR);
                 grad.addColorStop(0, 'rgba(0,0,0,1)');
@@ -1444,17 +1779,12 @@
                 ctx.drawImage(maskCanvas, 0, 0);
             };
 
-            // 1. Transizione media attorno al soggetto
             compositeMaskedLayer(blurCanvas2, focusRadius * 0.65, focusRadius * 1.55);
-            // 2. Sfondo profondo in Camera Oscura
             if (!isLive) {
-                compositeMaskedLayer(farCanvas, focusRadius * 1.15, focusRadius * 2.35);
+                compositeMaskedLayer(blurCanvas3, focusRadius * 1.15, focusRadius * 2.35);
             }
         }
 
-        /**
-         * Generatore pseudo-casuale deterministico (stesso scatto = stessa grana/polvere coerente).
-         */
         function createRng(seed) {
             let s = (seed >>> 0) || 1994;
             return function () {
@@ -1464,24 +1794,28 @@
         }
 
         /**
-         * Emulazione pellicola pixel-per-pixel: esposizione EV, curva pellicola,
-         * split-toning, aberrazione cromatica, grana organica, halation, light leak,
-         * polvere/graffi 35mm e vignettatura ottica.
+         * Emulazione pellicola pixel-per-pixel con:
+         * Push/Pull, Esposizione EV, Aberrazione Cromatica, Grana diversificata (fine/a grumi),
+         * Pellicola Scaduta, Flash Compatta anni '90, Halation, Light Leak, Polvere 35mm e Vignettatura.
          */
         function applyFilmEmulation(ctx, w, h, opts, isLive) {
             const film = getFilmById(opts.filmId);
-            const evMul = Math.pow(2, (opts.ev || 0) * 0.65);
-            const grainAmount = opts.filmId === 'raw' ? 0 : Math.max(0, Math.min(1, opts.grain !== undefined ? opts.grain : film.grainBase));
-            const leakAmount = opts.filmId === 'raw' ? 0 : Math.max(0, Math.min(1, opts.lightLeak || 0));
-            const dustAmount = opts.filmId === 'raw' ? 0 : Math.max(0, Math.min(1, opts.dust || 0));
-            const aberAmount = opts.filmId === 'raw' ? 0 : Math.max(0, Math.min(1, opts.aberration || 0));
-            const vigAmount = opts.filmId === 'raw' ? 0 : Math.max(0, Math.min(1, opts.vignette !== undefined ? opts.vignette : film.vignetteBase));
+            const push = Math.max(-1, Math.min(2, opts.pushStop || 0));
+            const evTotal = (opts.ev || 0) + push * 0.30;
+            const evMul = Math.pow(2, evTotal * 0.65);
 
-            // Elaborazione pixel-level
+            const isRaw = opts.filmId === 'raw';
+            const grainAmount = isRaw ? 0 : Math.max(0, Math.min(1, (opts.grain !== undefined ? opts.grain : film.grainBase) + (push > 0 ? push * 0.14 : push * 0.1)));
+            const leakAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.lightLeak || 0));
+            const expiredAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.expired || 0));
+            const flashAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.flash || 0));
+            const dustAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.dust || 0));
+            const aberAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.aberration || 0));
+            const vigAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.vignette !== undefined ? opts.vignette : film.vignetteBase));
+
             const imgData = ctx.getImageData(0, 0, w, h);
             const data = imgData.data;
 
-            // Copia sorgente solo se serve aberrazione cromatica (per spostare R e B lateralmente)
             let srcCopy = null;
             const aberShiftPx = aberAmount > 0.01 ? Math.max(1, Math.round(w * 0.0045 * aberAmount)) : 0;
             if (aberShiftPx > 0) {
@@ -1489,28 +1823,41 @@
             }
 
             const rng = createRng((opts.seed || 1994) + (isLive ? 7 : 0));
-            const isRawPure = opts.filmId === 'raw' && Math.abs(opts.ev || 0) < 0.01;
+            const isRawPure = isRaw && Math.abs(opts.ev || 0) < 0.01 && push === 0;
 
             if (!isRawPure) {
-                const contrast = film.contrast;
-                const sat = film.sat;
-                const fade = film.fade;
-                const rMul = film.rMul * evMul;
-                const gMul = film.gMul * evMul;
-                const bMul = film.bMul * evMul;
-                const shR = film.shadowTint[0], shG = film.shadowTint[1], shB = film.shadowTint[2];
-                const hiR = film.highTint[0], hiG = film.highTint[1], hiB = film.highTint[2];
+                // Push/Pull: +1/+2 indurisce contrasto e chiude ombre; -1 ammorbidisce
+                const pushContrast = push > 0 ? 1 + push * 0.13 : 1 + push * 0.09;
+                const expiredContrast = 1 - expiredAmount * 0.24;
+                const contrast = film.contrast * pushContrast * expiredContrast;
+                const sat = film.sat * (1 - expiredAmount * 0.22);
+                const fade = film.fade + (push < 0 ? 8 : -push * 3) + expiredAmount * 26;
+
+                const rMul = film.rMul * evMul * (1 + expiredAmount * 0.08);
+                const gMul = film.gMul * evMul * (1 - expiredAmount * 0.04);
+                const bMul = film.bMul * evMul * (1 + expiredAmount * 0.06);
+
+                const shR = film.shadowTint[0] + expiredAmount * 18;
+                const shG = film.shadowTint[1] - expiredAmount * 4;
+                const shB = film.shadowTint[2] + expiredAmount * 12;
+                const hiR = film.highTint[0] + expiredAmount * 12;
+                const hiG = film.highTint[1] + expiredAmount * 4;
+                const hiB = film.highTint[2] - expiredAmount * 10;
+
                 const grainScale = grainAmount * (film.bw ? 44 : 34);
                 const isBw = film.bw;
+                // Grana grossa a grumi 2x2 per pellicole alte ISO (400/800) o tirate in Push
+                const useCoarseGrain = !isLive && (film.iso >= 400 || push >= 1);
+                let rowNoiseCache = useCoarseGrain ? new Float32Array(Math.ceil(w / 2)) : null;
 
                 for (let y = 0; y < h; y++) {
                     const rowOff = y * w;
+                    const newGrainRow = useCoarseGrain && (y % 2 === 0);
                     for (let x = 0; x < w; x++) {
                         const idx = (rowOff + x) * 4;
                         let r, g, b;
 
                         if (srcCopy) {
-                            // Aberrazione cromatica più pronunciata verso i bordi
                             const nx = Math.abs((x / w) - 0.5) * 2;
                             const shift = Math.round(aberShiftPx * (0.25 + nx * 0.75));
                             const xr = Math.min(w - 1, x + shift);
@@ -1524,17 +1871,14 @@
                             b = data[idx + 2];
                         }
 
-                        // Bilanciamento colore + esposizione EV
                         r *= rMul;
                         g *= gMul;
                         b *= bMul;
 
-                        // Contrasto attorno al grigio medio + nero sollevato analogico (fade)
                         r = (r - 128) * contrast + 128 + fade;
                         g = (g - 128) * contrast + 128 + fade;
                         b = (b - 128) * contrast + 128 + fade;
 
-                        // Luminanza per saturazione e split-toning
                         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
                         if (isBw) {
@@ -1545,17 +1889,25 @@
                             b = lum + (b - lum) * sat;
                         }
 
-                        // Split-toning ombre / alte luci
                         const t = lum < 0 ? 0 : (lum > 255 ? 1 : lum / 255);
                         const invT = 1 - t;
                         r += shR * invT + hiR * t;
                         g += shG * invT + hiG * t;
                         b += shB * invT + hiB * t;
 
-                        // Grana pellicola organica (più evidente nei mezzitoni)
                         if (grainScale > 0.5) {
                             const midWeight = 0.55 + (1 - Math.abs(t - 0.5) * 2) * 0.45;
-                            const n = (rng() + rng() - 1) * grainScale * midWeight;
+                            let n;
+                            if (useCoarseGrain) {
+                                const bx = x >> 1;
+                                if (newGrainRow && (x % 2 === 0)) {
+                                    rowNoiseCache[bx] = (rng() + rng() - 1);
+                                }
+                                // Mix 70% grumo + 30% micro-grana per texture autentica
+                                n = (rowNoiseCache[bx] * 0.72 + (rng() - 0.5) * 0.56) * grainScale * midWeight;
+                            } else {
+                                n = (rng() + rng() - 1) * grainScale * midWeight;
+                            }
                             r += n;
                             g += n * 0.96;
                             b += n * 0.92;
@@ -1569,8 +1921,47 @@
                 ctx.putImageData(imgData, 0, 0);
             }
 
+            // Flash Compatta anni '90: luce frontale diretta sul soggetto + caduta rapida ai bordi
+            if (flashAmount > 0.01) {
+                ctx.save();
+                const fx = (opts.focusX !== undefined ? opts.focusX : 0.5) * w;
+                const fy = (opts.focusY !== undefined ? opts.focusY : 0.46) * h;
+
+                // Colpo di flash frontale morbido e brillante
+                ctx.globalCompositeOperation = 'screen';
+                const fGrad = ctx.createRadialGradient(fx, fy, 0, fx, fy, Math.max(w, h) * 0.58);
+                fGrad.addColorStop(0, `rgba(255, 252, 240, ${(0.52 * flashAmount).toFixed(3)})`);
+                fGrad.addColorStop(0.45, `rgba(245, 240, 232, ${(0.18 * flashAmount).toFixed(3)})`);
+                fGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = fGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Caduta rapida luce sullo sfondo tipica del flash usa-e-getta
+                ctx.globalCompositeOperation = 'multiply';
+                const falloff = ctx.createRadialGradient(fx, fy, Math.min(w, h) * 0.25, fx, fy, Math.max(w, h) * 0.72);
+                falloff.addColorStop(0, 'rgba(255,255,255,1)');
+                const dark = Math.round(255 - 155 * flashAmount);
+                falloff.addColorStop(1, `rgb(${dark},${dark},${Math.min(255, dark + 6)})`);
+                ctx.fillStyle = falloff;
+                ctx.fillRect(0, 0, w, h);
+                ctx.restore();
+            }
+
+            // Velatura chimica irregolare Pellicola Scaduta
+            if (expiredAmount > 0.05) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+                const eg = ctx.createLinearGradient(0, 0, w, h);
+                eg.addColorStop(0, `rgba(185, 85, 130, ${(0.22 * expiredAmount).toFixed(3)})`);
+                eg.addColorStop(0.5, `rgba(210, 145, 65, ${(0.10 * expiredAmount).toFixed(3)})`);
+                eg.addColorStop(1, `rgba(75, 135, 115, ${(0.18 * expiredAmount).toFixed(3)})`);
+                ctx.fillStyle = eg;
+                ctx.fillRect(0, 0, w, h);
+                ctx.restore();
+            }
+
             // Alone caldo sulle luci (Halation tipica CineStill / Neon 800T / Kodachrome)
-            if (film.halation > 0.05 && opts.filmId !== 'raw') {
+            if (film.halation > 0.05 && !isRaw) {
                 halationCanvas.width = Math.max(32, Math.round(w * 0.25));
                 halationCanvas.height = Math.max(32, Math.round(h * 0.25));
                 const hctx = halationCanvas.getContext('2d');
@@ -1639,7 +2030,6 @@
                     ctx.fill();
                 }
 
-                // Sottili graffi verticali da trascinamento rullino
                 const scratches = Math.round(1 + dustAmount * 6);
                 ctx.strokeStyle = `rgba(250, 245, 232, ${(0.14 + dustAmount * 0.24).toFixed(2)})`;
                 ctx.lineWidth = Math.max(0.7, w / 900);
@@ -1668,83 +2058,110 @@
         }
 
         /**
-         * Timbro Data al Quarzo stile anni '90 (es. '94 12 22), attivabile o removibile.
+         * Timbro Data al Quarzo personalizzabile (anno pellicola o reale, ordine, angolo).
          */
-        function drawDateStamp(ctx, w, h, filmId, isoTimestamp) {
-            const d = isoTimestamp ? new Date(isoTimestamp) : new Date();
-            const film = getFilmById(filmId);
+        function drawDateStamp(ctx, w, h, opts) {
+            const d = opts.timestamp ? new Date(opts.timestamp) : new Date();
+            const film = getFilmById(opts.filmId);
+            const yearMode = opts.dateYearMode || 'film';
+            const order = opts.dateOrder || 'ymd';
+            const corner = opts.dateCorner || 'br';
 
-            // Anno coerente col decennio della pellicola (o reale su RAW)
             let yy = String(d.getFullYear()).slice(-2);
-            if (film.era === '70s') yy = '78';
-            else if (film.era === '80s') yy = '86';
-            else if (film.era === '90s') yy = '94';
+            if (yearMode === 'film') {
+                if (film.era === '70s') yy = '78';
+                else if (film.era === '80s') yy = '86';
+                else if (film.era === '90s') yy = '94';
+            }
 
             const mm = String(d.getMonth() + 1).padStart(2, '0');
             const dd = String(d.getDate()).padStart(2, '0');
-            const label = `'${yy} ${mm} ${dd}`;
+            const label = order === 'dmy' ? `${dd} ${mm} '${yy}` : `'${yy} ${mm} ${dd}`;
 
             const fontSize = Math.max(11, Math.round(Math.min(w, h) * 0.036));
-            ctx.save();
-            ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'bottom';
-
             const padX = Math.round(w * 0.045);
             const padY = Math.round(h * 0.042);
 
-            // Alone LED arancione tipico delle compatte al quarzo
+            const isRight = (corner === 'br' || corner === 'tr');
+            const isBottom = (corner === 'br' || corner === 'bl');
+
+            ctx.save();
+            ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+            ctx.textAlign = isRight ? 'right' : 'left';
+            ctx.textBaseline = isBottom ? 'bottom' : 'top';
             ctx.shadowColor = 'rgba(255, 90, 0, 0.85)';
             ctx.shadowBlur = Math.max(4, Math.round(fontSize * 0.35));
             ctx.fillStyle = 'rgba(255, 138, 38, 0.94)';
-            ctx.fillText(label, w - padX, h - padY);
+            ctx.fillText(label, isRight ? w - padX : padX, isBottom ? h - padY : padY);
             ctx.restore();
         }
 
         /**
-         * Applica una cornice rigorosamente squadrata (MAI arrotondata):
-         * semplice bianca, semplice nera, carta analogica, pellicola 35mm o istantanea,
-         * regolabile con precisione tramite borderSizePct (1.0% - 25.0%).
+         * Applica una cornice rigorosamente squadrata (MAI arrotondata),
+         * con regolazione di precisione (1.0% - 25.0%) e didascalia opzionale.
          */
-        function applyAnalogBorder(sourceCanvas, borderStyle, filmId, borderSizePct) {
+        function applyAnalogBorder(sourceCanvas, borderStyle, filmId, borderSizePct, captionText) {
             if (!borderStyle || borderStyle === 'none') return sourceCanvas;
 
             const sw = sourceCanvas.width;
             const sh = sourceCanvas.height;
             const base = Math.min(sw, sh);
             const sizePct = Math.max(1, Math.min(25, borderSizePct !== undefined ? borderSizePct : 6.0)) / 100;
+            const caption = (captionText || '').trim();
             const out = document.createElement('canvas');
             const ctx = out.getContext('2d');
+
+            const drawCaption = (x, y, maxWidth, fontSize, color) => {
+                if (!caption) return;
+                ctx.save();
+                ctx.fillStyle = color;
+                ctx.font = `600 ${Math.max(9, Math.round(fontSize))}px "JetBrains Mono", monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(caption, x, y, maxWidth);
+                ctx.restore();
+            };
 
             // 1. Cornice semplice BIANCA squadrata
             if (borderStyle === 'white') {
                 const pad = Math.max(2, Math.round(base * sizePct));
+                const extraBottom = caption ? Math.max(Math.round(base * 0.055), Math.round(pad * 0.7)) : 0;
                 out.width = sw + pad * 2;
-                out.height = sh + pad * 2;
+                out.height = sh + pad * 2 + extraBottom;
 
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, out.width, out.height);
                 ctx.drawImage(sourceCanvas, pad, pad);
+                if (caption) {
+                    const fs = Math.min(base * 0.032, (pad + extraBottom) * 0.42);
+                    drawCaption(out.width / 2, sh + pad + (pad + extraBottom) / 2, sw, fs, 'rgba(30,30,30,0.82)');
+                }
                 return out;
             }
 
             // 2. Cornice semplice NERA squadrata
             if (borderStyle === 'black') {
                 const pad = Math.max(2, Math.round(base * sizePct));
+                const extraBottom = caption ? Math.max(Math.round(base * 0.055), Math.round(pad * 0.7)) : 0;
                 out.width = sw + pad * 2;
-                out.height = sh + pad * 2;
+                out.height = sh + pad * 2 + extraBottom;
 
                 ctx.fillStyle = '#09090b';
                 ctx.fillRect(0, 0, out.width, out.height);
                 ctx.drawImage(sourceCanvas, pad, pad);
+                if (caption) {
+                    const fs = Math.min(base * 0.032, (pad + extraBottom) * 0.42);
+                    drawCaption(out.width / 2, sh + pad + (pad + extraBottom) / 2, sw, fs, 'rgba(235,235,230,0.82)');
+                }
                 return out;
             }
 
             // 3. Cornice analogica CARTA FOTOGRAFICA AVORIO squadrata
             if (borderStyle === 'print') {
                 const pad = Math.max(2, Math.round(base * sizePct));
+                const extraBottom = caption ? Math.max(Math.round(base * 0.06), Math.round(pad * 0.85)) : 0;
                 out.width = sw + pad * 2;
-                out.height = sh + pad * 2;
+                out.height = sh + pad * 2 + extraBottom;
 
                 const paper = ctx.createLinearGradient(0, 0, out.width, out.height);
                 paper.addColorStop(0, '#f5f1e6');
@@ -1752,11 +2169,14 @@
                 ctx.fillStyle = paper;
                 ctx.fillRect(0, 0, out.width, out.height);
 
-                // Battuta fotografica sottile a spigoli vivi
                 ctx.strokeStyle = 'rgba(32, 26, 18, 0.24)';
                 ctx.lineWidth = Math.max(1, Math.round(base * 0.0025));
                 ctx.strokeRect(pad - 1, pad - 1, sw + 2, sh + 2);
                 ctx.drawImage(sourceCanvas, pad, pad);
+                if (caption) {
+                    const fs = Math.min(base * 0.032, (pad + extraBottom) * 0.42);
+                    drawCaption(out.width / 2, sh + pad + (pad + extraBottom) / 2, sw, fs, 'rgba(58,48,38,0.85)');
+                }
                 return out;
             }
 
@@ -1774,17 +2194,23 @@
                 ctx.fillStyle = bg;
                 ctx.fillRect(0, 0, out.width, out.height);
 
-                // Finestra fotografica incassata squadrata
                 ctx.fillStyle = '#18181b';
                 ctx.fillRect(padSide - 2, padTop - 2, sw + 4, sh + 4);
                 ctx.drawImage(sourceCanvas, padSide, padTop);
 
-                if (padBottom >= 24) {
-                    ctx.fillStyle = 'rgba(82, 74, 62, 0.50)';
-                    ctx.font = `600 ${Math.max(8, Math.min(24, Math.round(padBottom * 0.14)))}px "JetBrains Mono", monospace`;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText('RAWLOG INSTANT FILM', out.width / 2, out.height - Math.round(padBottom * 0.44));
+                if (padBottom >= 22) {
+                    if (caption) {
+                        drawCaption(out.width / 2, out.height - Math.round(padBottom * 0.46), sw * 0.94, Math.min(28, padBottom * 0.24), 'rgba(42,36,30,0.88)');
+                    } else {
+                        drawCaption(out.width / 2, out.height - Math.round(padBottom * 0.44), sw * 0.9, Math.min(22, padBottom * 0.14), 'rgba(82,74,62,0.50)');
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(82, 74, 62, 0.50)';
+                        ctx.font = `600 ${Math.max(8, Math.min(22, Math.round(padBottom * 0.14)))}px "JetBrains Mono", monospace`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('RAWLOG INSTANT FILM', out.width / 2, out.height - Math.round(padBottom * 0.44));
+                        ctx.restore();
+                    }
                 }
                 return out;
             }
@@ -1818,17 +2244,13 @@
                 ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
                 ctx.textBaseline = 'middle';
                 ctx.fillText(`▶ 24A   RAWLOG ${film.short}   ISO ${film.iso}`, sidePad + 8, Math.round(railH * 0.78));
-                ctx.fillText(`SAFETY FILM 5063   •   25`, sidePad + 8, out.height - Math.round(railH * 0.78));
+                ctx.fillText(caption ? caption.toUpperCase() : `SAFETY FILM 5063   •   25`, sidePad + 8, out.height - Math.round(railH * 0.78));
                 return out;
             }
 
             return sourceCanvas;
         }
 
-        /**
-         * Pipeline completa di sviluppo:
-         * 1. Bokeh ottico -> 2. Emulazione Pellicola -> 3. Timbro Data -> 4. Cornice squadrata
-         */
         function developCanvas(srcCanvas, opts, isLive) {
             const w = srcCanvas.width;
             const h = srcCanvas.height;
@@ -1841,13 +2263,13 @@
             applyFilmEmulation(ctx, w, h, opts, isLive);
 
             if (opts.dateStamp) {
-                drawDateStamp(ctx, w, h, opts.filmId, opts.timestamp);
+                drawDateStamp(ctx, w, h, opts);
             }
 
             const borderToUse = opts.borderStyle !== undefined
                 ? opts.borderStyle
                 : getFilmById(opts.filmId).defaultBorder;
-            return applyAnalogBorder(srcCanvas, borderToUse, opts.filmId, opts.borderSize);
+            return applyAnalogBorder(srcCanvas, borderToUse, opts.filmId, opts.borderSize, opts.caption);
         }
 
         // =========================================================================
@@ -1870,7 +2292,6 @@
             const ch = Math.max(120, els.vfContainer.clientHeight - 16);
             const film = getFilmById(state.filmId);
 
-            // Se la pellicola live include cornice Polaroid, adattiamo leggermente il box esterno
             let targetRatio = getCurrentAspectRatio();
             if (film.defaultBorder === 'polaroid') {
                 targetRatio = targetRatio * 0.86;
@@ -1887,10 +2308,6 @@
             els.vfFrame.style.height = `${Math.floor(fh)}px`;
         }
 
-        /**
-         * Disegna la sorgente corrente (camera, foto importata o scena demo) ritagliata "cover"
-         * dentro targetCanvas senza deformazioni.
-         */
         function drawSourceCover(targetCanvas, w, h, timeSec) {
             targetCanvas.width = w;
             targetCanvas.height = h;
@@ -1939,7 +2356,6 @@
             }
         }
 
-        // Avvio Fotocamera (con fallback automatico in modalità Demo)
         async function startCamera() {
             try {
                 if (state.stream) {
@@ -1966,7 +2382,7 @@
 
                 state.mode = 'camera';
                 els.demoBanner.classList.add('hidden');
-                els.badgeSensorMode.textContent = 'SENSORE RAW';
+                els.badgeSensorMode.textContent = 'SENSORE';
                 resizeViewfinder();
                 showToast('Fotocamera attiva — Acquisizione RAW locale');
             } catch (_) {
@@ -1978,38 +2394,49 @@
             state.mode = 'demo';
             els.demoBanner.classList.remove('hidden');
             els.demoBarText.textContent = `DEMO: ${DEMO_SCENES[state.demoSceneIdx]} (${state.demoSceneIdx + 1}/${DEMO_SCENES.length})`;
-            els.badgeSensorMode.textContent = 'DEMO RAW';
+            els.badgeSensorMode.textContent = 'DEMO';
             resizeViewfinder();
         }
 
         // =========================================================================
-        // 10. CICLO RENDERING LIVE (VIEWFINDER)
+        // 10. CICLO RENDERING LIVE (VIEWFINDER + ANTEPRIMA DOPPIA ESPOSIZIONE)
         // =========================================================================
         let lastFrameMs = 0;
-        const LIVE_FRAME_INTERVAL = 75; // ~13 fps leggeri e fluidi per l'elaborazione pixel-per-pixel mobile
+        const LIVE_FRAME_INTERVAL = 75;
 
         function liveRenderLoop(ts) {
             requestAnimationFrame(liveRenderLoop);
-
-            // Sospende il rendering live se il Rullino/Camera Oscura è aperto per risparmiare batteria/CPU
             if (!els.rollModal.classList.contains('hidden')) return;
             if (ts - lastFrameMs < LIVE_FRAME_INTERVAL) return;
             lastFrameMs = ts;
 
             try {
                 const ratio = getCurrentAspectRatio();
-                const baseLong = 360;
+                const baseLong = 340;
                 const w = ratio >= 1 ? baseLong : Math.round(baseLong * ratio);
                 const h = ratio >= 1 ? Math.round(baseLong / ratio) : baseLong;
 
                 drawSourceCover(workCanvas, w, h, ts * 0.001);
 
+                // Se è già stato scattato il 1° fotogramma in Doppia Esposizione, fonde anteprima fantasma
+                if (state.doubleExpArmed && state.doubleExpCanvas) {
+                    const wctx = workCanvas.getContext('2d');
+                    wctx.save();
+                    wctx.globalCompositeOperation = 'screen';
+                    wctx.globalAlpha = 0.65;
+                    wctx.drawImage(state.doubleExpCanvas, 0, 0, w, h);
+                    wctx.restore();
+                }
+
                 const film = getFilmById(state.filmId);
                 const developed = developCanvas(workCanvas, {
                     filmId: state.filmId,
                     ev: state.ev,
+                    pushStop: state.pushStop,
                     grain: state.grain,
                     lightLeak: state.lightLeak,
+                    expired: 0,
+                    flash: 0,
                     bokeh: state.liveBokeh,
                     focusX: state.focusX,
                     focusY: state.focusY,
@@ -2019,8 +2446,12 @@
                     aberration: 0,
                     vignette: film.vignetteBase,
                     dateStamp: state.dateStamp,
+                    dateYearMode: state.dateYearMode,
+                    dateOrder: state.dateOrder,
+                    dateCorner: state.dateCorner,
                     borderStyle: film.defaultBorder,
                     borderSize: 6.5,
+                    caption: '',
                     seed: 1994
                 }, true);
 
@@ -2028,17 +2459,22 @@
                     els.vfCanvas.width = developed.width;
                     els.vfCanvas.height = developed.height;
                 }
-                const vctx = els.vfCanvas.getContext('2d');
-                vctx.drawImage(developed, 0, 0);
+                els.vfCanvas.getContext('2d').drawImage(developed, 0, 0);
             } catch (err) {
                 console.error('Errore rendering live:', err);
             }
         }
 
         // =========================================================================
-        // 11. SCATTO FOTO (CATTURA NEGATIVO RAW + SVILUPPO ALTA RISOLUZIONE)
+        // 11. SCATTO FOTO (SINGLE + DOPPIA ESPOSIZIONE SU PELLICOLA)
         // =========================================================================
         let isCapturing = false;
+
+        function triggerShutterFlash() {
+            els.shutterFlash.classList.remove('shutter-flash-active');
+            void els.shutterFlash.offsetWidth;
+            els.shutterFlash.classList.add('shutter-flash-active');
+        }
 
         function capturePhoto() {
             if (isCapturing) return;
@@ -2046,23 +2482,49 @@
 
             try {
                 playShutterSound();
-
-                // Animazione flash otturatore
-                els.shutterFlash.classList.remove('shutter-flash-active');
-                void els.shutterFlash.offsetWidth;
-                els.shutterFlash.classList.add('shutter-flash-active');
+                triggerShutterFlash();
 
                 const ratio = getCurrentAspectRatio();
                 const maxLong = 1280;
                 const w = ratio >= 1 ? maxLong : Math.round(maxLong * ratio);
                 const h = ratio >= 1 ? Math.round(maxLong / ratio) : maxLong;
 
-                // 1. Cattura Negativo RAW puro lossless (PNG)
                 const rawCanvas = document.createElement('canvas');
                 drawSourceCover(rawCanvas, w, h, performance.now() * 0.001);
-                const rawDataUrl = rawCanvas.toDataURL('image/png');
 
-                // 2. Sviluppo immediato con pellicola e parametri scelti
+                // GESTIONE DOPPIA ESPOSIZIONE
+                if (state.doubleExpArmed && !state.doubleExpCanvas) {
+                    // Memorizza il 1° fotogramma e resta armato per il 2°
+                    state.doubleExpCanvas = rawCanvas;
+                    syncLiveUI();
+                    showToast('1° fotogramma impresso! Inquadra e scatta il 2°');
+                    return;
+                }
+
+                let finalRawCanvas = rawCanvas;
+                if (state.doubleExpArmed && state.doubleExpCanvas) {
+                    // Fonde le due esposizioni ottiche su negativo (screen + bilanciamento luce)
+                    const merged = document.createElement('canvas');
+                    merged.width = w;
+                    merged.height = h;
+                    const mctx = merged.getContext('2d');
+                    mctx.fillStyle = '#000000';
+                    mctx.fillRect(0, 0, w, h);
+
+                    mctx.globalAlpha = 0.85;
+                    mctx.drawImage(state.doubleExpCanvas, 0, 0, w, h);
+                    mctx.globalCompositeOperation = 'screen';
+                    mctx.globalAlpha = 0.85;
+                    mctx.drawImage(rawCanvas, 0, 0, w, h);
+                    mctx.globalCompositeOperation = 'source-over';
+                    mctx.globalAlpha = 1;
+
+                    finalRawCanvas = merged;
+                    state.doubleExpCanvas = null;
+                    state.doubleExpArmed = false;
+                }
+
+                const rawDataUrl = finalRawCanvas.toDataURL('image/png');
                 const film = getFilmById(state.filmId);
                 const seed = Math.floor(Math.random() * 100000);
                 const nowIso = new Date().toISOString();
@@ -2070,8 +2532,11 @@
                 const settings = {
                     filmId: state.filmId,
                     ev: state.ev,
+                    pushStop: state.pushStop,
                     grain: state.grain,
                     lightLeak: state.lightLeak,
+                    expired: 0,
+                    flash: 0,
                     bokeh: state.liveBokeh,
                     focusX: state.focusX,
                     focusY: state.focusY,
@@ -2081,8 +2546,12 @@
                     aberration: 0,
                     vignette: film.vignetteBase,
                     dateStamp: state.dateStamp,
+                    dateYearMode: state.dateYearMode,
+                    dateOrder: state.dateOrder,
+                    dateCorner: state.dateCorner,
                     borderStyle: film.defaultBorder,
                     borderSize: film.defaultBorder === 'polaroid' ? 7.0 : 6.0,
+                    caption: '',
                     seed,
                     timestamp: nowIso
                 };
@@ -2090,7 +2559,7 @@
                 const devCanvas = document.createElement('canvas');
                 devCanvas.width = w;
                 devCanvas.height = h;
-                devCanvas.getContext('2d').drawImage(rawCanvas, 0, 0);
+                devCanvas.getContext('2d').drawImage(finalRawCanvas, 0, 0);
 
                 const finalCanvas = developCanvas(devCanvas, settings, false);
                 const filteredDataUrl = finalCanvas.toDataURL('image/jpeg', 0.93);
@@ -2107,10 +2576,11 @@
                 state.photos.unshift(photo);
                 savePhotoToDB(photo);
                 updateRollThumbnailUI();
+                syncLiveUI();
 
                 if (state.autoSave) {
                     triggerDirectDownload(filteredDataUrl, `RAWLOG_${film.id}_${Date.now()}.jpg`);
-                    showToast(`Scatto salvato nel Rullino e scaricato (${film.short})`);
+                    showToast(`Salvato nel Rullino e scaricato (${film.short})`);
                 } else {
                     showToast(`Scatto salvato nel Rullino Locale (${film.short})`);
                 }
@@ -2123,13 +2593,30 @@
         }
 
         // =========================================================================
-        // 12. INTERFACCIA LIVE (PELLICOLE, CONTROLLI, ORIENTAMENTO, DATA)
+        // 12. INTERFACCIA LIVE (PELLICOLE, CONTROLLI, GESTI, ORIENTAMENTO, DATA)
         // =========================================================================
-        function renderLiveFilmStrip() {
-            const list = state.eraFilter === 'all'
+        function getFilteredLiveFilms() {
+            return state.eraFilter === 'all'
                 ? FILMS
                 : FILMS.filter(f => f.era === state.eraFilter);
+        }
 
+        function cycleLiveFilm(direction) {
+            const list = getFilteredLiveFilms();
+            if (list.length <= 1) return;
+            const currIdx = Math.max(0, list.findIndex(f => f.id === state.filmId));
+            const nextIdx = (currIdx + direction + list.length) % list.length;
+            const nextFilm = list[nextIdx];
+            playDialTick();
+            state.filmId = nextFilm.id;
+            state.grain = nextFilm.grainBase;
+            syncLiveUI();
+            resizeViewfinder();
+            showSwipeIndicator(nextFilm.name.toUpperCase());
+        }
+
+        function renderLiveFilmStrip() {
+            const list = getFilteredLiveFilms();
             els.liveFilmStrip.innerHTML = '';
             list.forEach(film => {
                 const active = film.id === state.filmId;
@@ -2149,28 +2636,63 @@
                 btn.addEventListener('click', () => {
                     playDialTick();
                     state.filmId = film.id;
-                    // Aggiorna grana di default coerente con la pellicola scelta
                     state.grain = film.grainBase;
                     syncLiveUI();
                     resizeViewfinder();
                 });
                 els.liveFilmStrip.appendChild(btn);
+                if (active) {
+                    requestAnimationFrame(() => {
+                        try {
+                            btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                        } catch (_) {}
+                    });
+                }
             });
         }
 
         function syncLiveUI() {
             const film = getFilmById(state.filmId);
 
-            // HUD
+            // Guida rapida pellicola
+            els.liveFilmHint.textContent = film.hint;
+
+            // HUD Overlay & Clean Viewfinder
+            els.vfHudOverlay.classList.toggle('hidden', state.cleanHud);
             els.hudFilmLabel.textContent = film.name.toUpperCase();
             els.hudIsoLabel.textContent = `ISO ${film.iso}`;
             els.hudEvLabel.textContent = `EV ${state.ev >= 0 ? '+' : ''}${state.ev.toFixed(1)}`;
+
+            if (state.pushStop !== 0) {
+                els.hudPushLabel.textContent = state.pushStop > 0 ? `+${state.pushStop} PUSH` : `${state.pushStop} PULL`;
+                els.hudPushLabel.classList.remove('hidden');
+            } else {
+                els.hudPushLabel.classList.add('hidden');
+            }
+
             if (state.liveBokeh > 0.01) {
-                const fStop = (5.6 - state.liveBokeh * 4.4).toFixed(1);
-                els.hudBokehLabel.textContent = `f/${fStop}`;
+                els.hudBokehLabel.textContent = `f/${(5.6 - state.liveBokeh * 4.4).toFixed(1)}`;
                 els.hudBokehLabel.classList.remove('hidden');
             } else {
                 els.hudBokehLabel.classList.add('hidden');
+            }
+
+            // Doppia Esposizione UI
+            if (state.doubleExpArmed && state.doubleExpCanvas) {
+                els.btnDoubleExp.textContent = '2× 2/2';
+                els.btnDoubleExp.className = 'px-2 py-1 rounded-md font-mono text-[10px] font-bold border bg-cyan-500 text-black border-cyan-400 transition active:scale-95';
+                els.doubleExpBanner.classList.remove('hidden');
+                els.shutterDot.className = 'w-4 h-4 rounded-full bg-cyan-400 transition-colors';
+            } else if (state.doubleExpArmed) {
+                els.btnDoubleExp.textContent = '2× 1/2';
+                els.btnDoubleExp.className = 'px-2 py-1 rounded-md font-mono text-[10px] font-bold border bg-cyan-950/80 text-cyan-300 border-cyan-500 transition active:scale-95';
+                els.doubleExpBanner.classList.add('hidden');
+                els.shutterDot.className = 'w-4 h-4 rounded-full bg-cyan-500/90 transition-colors';
+            } else {
+                els.btnDoubleExp.textContent = '2× OFF';
+                els.btnDoubleExp.className = 'px-2 py-1 rounded-md font-mono text-[10px] font-bold border bg-zinc-900 text-zinc-400 border-zinc-800 transition active:scale-95';
+                els.doubleExpBanner.classList.add('hidden');
+                els.shutterDot.className = 'w-4 h-4 rounded-full bg-shutterred/90 transition-colors';
             }
 
             // Pulsante Data Live
@@ -2181,13 +2703,15 @@
                     : 'bg-zinc-900 border-zinc-700 text-zinc-400'
             }`;
 
-            // Pulsante Orientamento Top Bar + Drawer
+            els.btnLiveDateYear.textContent = state.dateYearMode === 'film' ? 'Anno: Pellicola' : 'Anno: Reale';
+            els.btnLiveDateOrder.textContent = state.dateOrder === 'dmy' ? "Ordine: GG MM 'AA" : "Ordine: 'AA MM GG";
+
+            // Orientamento
             const isLand = state.orientation === 'landscape';
             els.labelOrientation.textContent = isLand ? 'ORZ' : 'VRT';
             els.iconOrientation.className = isLand
                 ? 'inline-block w-3.5 h-2.5 border border-amberled transition-all'
                 : 'inline-block w-2.5 h-3.5 border border-amberled transition-all';
-
             els.btnOrientPortrait.className = `py-1.5 rounded-lg font-mono text-[10px] font-semibold border transition active:scale-95 ${
                 !isLand ? 'bg-amberled text-black border-amberled font-bold' : 'bg-zinc-900 text-zinc-300 border-zinc-700'
             }`;
@@ -2201,6 +2725,14 @@
             els.btnGrid.className = `p-1.5 rounded-lg border transition active:scale-95 ${
                 state.showGrid ? 'bg-amberled/20 border-amberled text-amberled' : 'bg-zinc-900 border-zinc-700 text-zinc-400'
             }`;
+
+            // Push/Pull live
+            document.querySelectorAll('.live-push-btn').forEach(btn => {
+                const active = parseInt(btn.dataset.livepush, 10) === state.pushStop;
+                btn.className = `live-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition ${
+                    active ? 'bg-amberled text-black border-amberled' : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                }`;
+            });
 
             // Slider Manuali Live
             els.sliderLiveEv.value = Math.round(state.ev * 10);
@@ -2219,7 +2751,17 @@
             els.vfFocusPin.style.left = `${state.focusX * 100}%`;
             els.vfFocusPin.style.top = `${state.focusY * 100}%`;
 
-            // Auto-Salva badge
+            // Preferenze toggle
+            els.badgeHaptics.textContent = state.haptics ? 'ON' : 'OFF';
+            els.badgeHaptics.className = state.haptics
+                ? 'px-1.5 py-0.5 rounded bg-amberled text-black font-bold'
+                : 'px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold';
+
+            els.badgeCleanHud.textContent = state.cleanHud ? 'ON' : 'OFF';
+            els.badgeCleanHud.className = state.cleanHud
+                ? 'px-1.5 py-0.5 rounded bg-amberled text-black font-bold'
+                : 'px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold';
+
             els.badgeAutosave.textContent = state.autoSave ? 'ON' : 'OFF';
             els.badgeAutosave.className = state.autoSave
                 ? 'px-1.5 py-0.5 rounded bg-amberled text-black font-bold'
@@ -2228,7 +2770,7 @@
             // Era tabs
             document.querySelectorAll('.era-btn').forEach(btn => {
                 const active = btn.dataset.era === state.eraFilter;
-                btn.className = `era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition ${
+                btn.className = `era-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold transition ${
                     active ? 'bg-amberled text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
                 }`;
             });
@@ -2239,7 +2781,7 @@
         function updateRollThumbnailUI() {
             const count = state.photos.length;
             els.counterExposures.textContent = `EXP ${String(count).padStart(2, '0')}`;
-            els.rollSubtitle.textContent = `${count} negativ${count === 1 ? 'o' : 'i'} RAW salvati in locale`;
+            els.rollSubtitle.textContent = `${count} negativ${count === 1 ? 'o' : 'i'} RAW`;
 
             if (count > 0) {
                 els.rollThumbImg.src = state.photos[0].filteredDataUrl;
@@ -2255,39 +2797,163 @@
         }
 
         // =========================================================================
-        // 13. RULLINO LOCALE & CAMERA OSCURA POST-SCATTO
+        // 13. RULLINO LOCALE & PROVINO A CONTATTO (ESPORTABILE)
+        // =========================================================================
+        function renderRollGrid() {
+            const count = state.photos.length;
+            const isContact = state.rollViewMode === 'contact';
+
+            els.btnRollModeGrid.className = `px-2 py-1 font-mono text-[10px] font-bold transition ${
+                !isContact ? 'bg-amberled text-black' : 'text-zinc-400'
+            }`;
+            els.btnRollModeContact.className = `px-2 py-1 font-mono text-[10px] font-bold transition ${
+                isContact ? 'bg-amberled text-black' : 'text-zinc-400'
+            }`;
+
+            els.rollEmptyState.classList.toggle('hidden', count > 0);
+            els.rollGridList.classList.toggle('hidden', count === 0 || isContact);
+            els.rollContactList.classList.toggle('hidden', count === 0 || !isContact);
+            els.contactSheetBar.classList.toggle('hidden', count === 0 || !isContact);
+
+            if (count === 0) return;
+
+            if (!isContact) {
+                els.rollGridList.innerHTML = '';
+                state.photos.forEach(photo => {
+                    const card = document.createElement('button');
+                    card.className = 'group relative bg-zinc-950 border border-zinc-800 overflow-hidden flex flex-col text-left active:scale-[0.98] transition rounded-none';
+                    card.innerHTML = `
+                        <div class="w-full aspect-square bg-black flex items-center justify-center overflow-hidden">
+                            <img src="${photo.filteredDataUrl}" alt="${photo.filmName}" class="w-full h-full object-contain rounded-none">
+                        </div>
+                        <div class="px-2 py-1.5 bg-chassis border-t border-zinc-800 flex items-center justify-between gap-1">
+                            <span class="font-mono text-[9px] font-bold text-amberled truncate">${photo.filmName}</span>
+                            <span class="font-mono text-[8px] text-zinc-400 shrink-0">RAW</span>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => {
+                        playDialTick();
+                        openPhotoDetail(photo.id);
+                    });
+                    els.rollGridList.appendChild(card);
+                });
+            } else {
+                const now = new Date();
+                els.contactSheetDate.textContent = now.toLocaleDateString('it-IT');
+                els.rollContactFrames.innerHTML = '';
+
+                state.photos.forEach((photo, idx) => {
+                    const frameCode = `${String(state.photos.length - idx).padStart(2, '0')}A`;
+                    const cell = document.createElement('button');
+                    cell.className = 'flex flex-col text-left bg-zinc-950 border border-zinc-800/80 p-1 rounded-none active:scale-95 transition';
+                    cell.innerHTML = `
+                        <div class="flex justify-between items-center font-mono text-[8px] text-amberled/90 mb-0.5 px-0.5">
+                            <span>${frameCode}</span>
+                            <span class="truncate ml-1 text-zinc-500">${getFilmById(photo.settings.filmId).short.split(' ')[0]}</span>
+                        </div>
+                        <div class="w-full aspect-square bg-black flex items-center justify-center overflow-hidden">
+                            <img src="${photo.filteredDataUrl}" alt="${frameCode}" class="w-full h-full object-contain rounded-none">
+                        </div>
+                    `;
+                    cell.addEventListener('click', () => {
+                        playDialTick();
+                        openPhotoDetail(photo.id);
+                    });
+                    els.rollContactFrames.appendChild(cell);
+                });
+            }
+        }
+
+        async function exportContactSheetImage() {
+            if (state.photos.length === 0) return;
+            showToast('Composizione Provino a Contatto...');
+
+            const loadImg = (src) => new Promise((res) => {
+                const im = new Image();
+                im.onload = () => res(im);
+                im.onerror = () => res(null);
+                im.src = src;
+            });
+
+            const cols = 3;
+            const rows = Math.ceil(state.photos.length / cols);
+            const cellW = 360;
+            const cellH = 380;
+            const gap = 28;
+            const padX = 48;
+            const headerH = 110;
+            const footerH = 74;
+
+            const c = document.createElement('canvas');
+            c.width = padX * 2 + cols * cellW + (cols - 1) * gap;
+            c.height = headerH + rows * cellH + (rows - 1) * gap + footerH;
+            const ctx = c.getContext('2d');
+
+            ctx.fillStyle = '#09090b';
+            ctx.fillRect(0, 0, c.width, c.height);
+
+            // Perforazioni laboratorio
+            ctx.fillStyle = '#27272a';
+            for (let x = 24; x < c.width - 24; x += 48) {
+                ctx.fillRect(x, 18, 22, 14);
+                ctx.fillRect(x, c.height - 32, 22, 14);
+            }
+
+            // Intestazione
+            ctx.fillStyle = '#f59e0b';
+            ctx.font = '700 22px "JetBrains Mono", monospace';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('RAWLOG • PROVINO A CONTATTO 35mm', padX, 68);
+            ctx.fillStyle = '#a1a1aa';
+            ctx.textAlign = 'right';
+            ctx.font = '600 18px "JetBrains Mono", monospace';
+            ctx.fillText(`${state.photos.length} EXP  •  ${new Date().toLocaleDateString('it-IT')}`, c.width - padX, 68);
+            ctx.textAlign = 'left';
+
+            for (let i = 0; i < state.photos.length; i++) {
+                const photo = state.photos[i];
+                const col = i % cols;
+                const row = Math.floor(i / cols);
+                const x = padX + col * (cellW + gap);
+                const y = headerH + row * (cellH + gap);
+
+                const frameCode = `${String(state.photos.length - i).padStart(2, '0')}A`;
+                const filmShort = getFilmById(photo.settings.filmId).short;
+
+                ctx.fillStyle = '#f59e0b';
+                ctx.font = '700 15px "JetBrains Mono", monospace';
+                ctx.fillText(`▶ ${frameCode}   ${filmShort}`, x, y + 12);
+
+                ctx.fillStyle = '#111114';
+                ctx.fillRect(x, y + 26, cellW, cellW);
+
+                const im = await loadImg(photo.filteredDataUrl);
+                if (im) {
+                    const iw = im.naturalWidth || im.width;
+                    const ih = im.naturalHeight || im.height;
+                    const ratio = Math.min(cellW / iw, cellW / ih);
+                    const dw = Math.round(iw * ratio);
+                    const dh = Math.round(ih * ratio);
+                    const dx = x + Math.round((cellW - dw) / 2);
+                    const dy = y + 26 + Math.round((cellW - dh) / 2);
+                    ctx.drawImage(im, dx, dy, dw, dh);
+                }
+            }
+
+            const dataUrl = c.toDataURL('image/jpeg', 0.92);
+            openSaveModalWithAsset(dataUrl, `RAWLOG_PROVINO_${Date.now()}.jpg`, 'SALVA PROVINO A CONTATTO');
+        }
+
+        // =========================================================================
+        // 14. CAMERA OSCURA POST-SCATTO (SPLIT, RICETTE, SORPRESA, COPIA/INCOLLA)
         // =========================================================================
         function getActiveDetailPhoto() {
             return state.photos.find(p => p.id === state.activeDetailPhotoId) || null;
         }
 
-        function renderRollGrid() {
-            const count = state.photos.length;
-            els.rollEmptyState.classList.toggle('hidden', count > 0);
-            els.rollGridList.innerHTML = '';
-
-            state.photos.forEach(photo => {
-                const card = document.createElement('button');
-                card.className = 'group relative bg-zinc-950 border border-zinc-800 overflow-hidden flex flex-col text-left active:scale-[0.98] transition rounded-none';
-                card.innerHTML = `
-                    <div class="w-full aspect-square bg-black flex items-center justify-center overflow-hidden">
-                        <img src="${photo.filteredDataUrl}" alt="${photo.filmName}" class="w-full h-full object-contain rounded-none">
-                    </div>
-                    <div class="px-2 py-1.5 bg-chassis border-t border-zinc-800 flex items-center justify-between gap-1">
-                        <span class="font-mono text-[9px] font-bold text-amberled truncate">${photo.filmName}</span>
-                        <span class="font-mono text-[8px] text-zinc-400 shrink-0">RAW</span>
-                    </div>
-                `;
-                card.addEventListener('click', () => {
-                    playDialTick();
-                    openPhotoDetail(photo.id);
-                });
-                els.rollGridList.appendChild(card);
-            });
-        }
-
         function showRollGrid() {
             setFullscreenEdit(false);
+            setSplitMode(false);
             state.activeDetailPhotoId = null;
             state.confirmDeletePending = false;
             els.btnDeletePhoto.textContent = 'Elimina';
@@ -2306,6 +2972,7 @@
             state.confirmDeletePending = false;
             els.btnDeletePhoto.textContent = 'Elimina';
             setFullscreenEdit(false);
+            setSplitMode(false);
 
             els.rollGridHeader.classList.add('hidden');
             els.rollGridView.classList.add('hidden');
@@ -2314,14 +2981,17 @@
             els.detailPreviewImg.src = photo.filteredDataUrl;
             els.detailStatusBadge.textContent = photo.filmName.toUpperCase();
 
+            // Pre-carica l'immagine RAW in cache
+            const rawImg = new Image();
+            rawImg.onload = () => {
+                activeRawImgCache = { photoId: photo.id, img: rawImg };
+            };
+            rawImg.src = photo.rawDataUrl;
+
             syncDarkroomControlsFromPhoto(photo);
             switchDarkroomTab('film');
         }
 
-        /**
-         * Modalità Tutto Schermo nella Camera Oscura per valutare colori, bokeh e cornici
-         * senza distrazioni dei pannelli di editing.
-         */
         function setFullscreenEdit(enabled) {
             state.isFullscreenEdit = Boolean(enabled);
 
@@ -2332,8 +3002,8 @@
             els.detailPreviewStage.classList.toggle('p-2.5', !state.isFullscreenEdit);
             els.detailPreviewImg.classList.toggle('max-h-[38dvh]', !state.isFullscreenEdit);
             els.detailPreviewImg.classList.toggle('max-h-[calc(100dvh-64px)]', state.isFullscreenEdit);
-            els.detailPreviewImg.classList.toggle('cursor-crosshair', !state.isFullscreenEdit);
-            els.detailPreviewImg.classList.toggle('cursor-default', state.isFullscreenEdit);
+            els.detailPreviewImg.classList.toggle('cursor-crosshair', !state.isFullscreenEdit && !state.isSplitMode);
+            els.detailPreviewImg.classList.toggle('cursor-default', state.isFullscreenEdit || state.isSplitMode);
 
             els.detailStatusBadge.classList.toggle('hidden', state.isFullscreenEdit && !state.isComparingRaw);
 
@@ -2347,6 +3017,66 @@
             }`;
 
             const photo = getActiveDetailPhoto();
+            if (photo) updateDetailFocusPin(photo);
+        }
+
+        function updateSplitVisual() {
+            const pct = Math.max(4, Math.min(96, state.splitPct));
+            els.detailSplitRawImg.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+            els.detailSplitHandle.style.left = `${pct}%`;
+        }
+
+        function buildBorderMatchedRaw(photo, callback) {
+            const borderStyle = photo.settings.borderStyle || 'none';
+            if (borderStyle === 'none') {
+                callback(photo.rawDataUrl);
+                return;
+            }
+            const apply = (im) => {
+                try {
+                    const c = document.createElement('canvas');
+                    c.width = im.naturalWidth || im.width;
+                    c.height = im.naturalHeight || im.height;
+                    c.getContext('2d').drawImage(im, 0, 0);
+                    const framed = applyAnalogBorder(c, borderStyle, 'raw', photo.settings.borderSize, photo.settings.caption);
+                    callback(framed.toDataURL('image/jpeg', 0.88));
+                } catch (_) {
+                    callback(photo.rawDataUrl);
+                }
+            };
+            if (activeRawImgCache.photoId === photo.id && activeRawImgCache.img) {
+                apply(activeRawImgCache.img);
+            } else {
+                const im = new Image();
+                im.onload = () => {
+                    activeRawImgCache = { photoId: photo.id, img: im };
+                    apply(im);
+                };
+                im.src = photo.rawDataUrl;
+            }
+        }
+
+        function setSplitMode(enabled) {
+            state.isSplitMode = Boolean(enabled);
+            els.btnToggleSplit.className = `px-1.5 py-1.5 rounded-lg font-mono text-[10px] font-semibold border active:scale-95 transition ${
+                state.isSplitMode
+                    ? 'bg-amberled text-black border-amberled font-bold'
+                    : 'bg-zinc-900 border-zinc-700 text-zinc-200'
+            }`;
+
+            els.detailSplitRawImg.classList.toggle('hidden', !state.isSplitMode);
+            els.detailSplitHandle.classList.toggle('hidden', !state.isSplitMode);
+            els.detailSplitLabels.classList.toggle('hidden', !state.isSplitMode);
+
+            const photo = getActiveDetailPhoto();
+            if (state.isSplitMode && photo) {
+                buildBorderMatchedRaw(photo, (url) => {
+                    if (state.isSplitMode) {
+                        els.detailSplitRawImg.src = url;
+                        updateSplitVisual();
+                    }
+                });
+            }
             if (photo) updateDetailFocusPin(photo);
         }
 
@@ -2399,8 +3129,78 @@
             });
         }
 
+        function renderRecipesList() {
+            els.dkRecipesList.innerHTML = '';
+            if (state.recipes.length === 0) {
+                els.dkRecipesList.innerHTML = '<span class="font-mono text-[9px] text-zinc-500">Nessuna ricetta salvata.</span>';
+                return;
+            }
+            state.recipes.forEach(rec => {
+                const wrap = document.createElement('div');
+                wrap.className = 'flex items-center rounded-lg border border-zinc-700 bg-zinc-900 overflow-hidden';
+
+                const applyBtn = document.createElement('button');
+                applyBtn.className = 'px-2.5 py-1 font-mono text-[10px] text-zinc-200 active:bg-amberled active:text-black transition';
+                applyBtn.textContent = rec.name;
+                applyBtn.addEventListener('click', () => {
+                    const photo = getActiveDetailPhoto();
+                    if (!photo) return;
+                    playDialTick();
+                    applyStylePresetToPhoto(photo, rec.settings);
+                    showToast(`Ricetta "${rec.name}" applicata`);
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'px-1.5 py-1 border-l border-zinc-700 font-mono text-[10px] text-zinc-500 hover:text-red-400 active:scale-90';
+                delBtn.textContent = '×';
+                delBtn.title = 'Rimuovi ricetta';
+                delBtn.addEventListener('click', () => {
+                    playDialTick();
+                    state.recipes = state.recipes.filter(r => r.id !== rec.id);
+                    persistRecipes();
+                    renderRecipesList();
+                    showToast(`Ricetta "${rec.name}" rimossa`);
+                });
+
+                wrap.appendChild(applyBtn);
+                wrap.appendChild(delBtn);
+                els.dkRecipesList.appendChild(wrap);
+            });
+        }
+
+        function extractStyleSnapshot(settings) {
+            return {
+                filmId: settings.filmId,
+                ev: settings.ev || 0,
+                pushStop: settings.pushStop || 0,
+                grain: settings.grain !== undefined ? settings.grain : 0.35,
+                lightLeak: settings.lightLeak || 0,
+                expired: settings.expired || 0,
+                flash: settings.flash || 0,
+                bokeh: settings.bokeh || 0,
+                focusRadius: settings.focusRadius || 0.34,
+                bokehStyle: settings.bokehStyle || 'smooth',
+                dust: settings.dust || 0,
+                aberration: settings.aberration || 0,
+                vignette: settings.vignette !== undefined ? settings.vignette : 0.25,
+                dateStamp: Boolean(settings.dateStamp),
+                dateYearMode: settings.dateYearMode || 'film',
+                dateOrder: settings.dateOrder || 'ymd',
+                dateCorner: settings.dateCorner || 'br',
+                borderStyle: settings.borderStyle || 'none',
+                borderSize: settings.borderSize !== undefined ? settings.borderSize : 6.0
+            };
+        }
+
+        function applyStylePresetToPhoto(photo, preset) {
+            Object.assign(photo.settings, preset);
+            photo.filmName = getFilmById(photo.settings.filmId).name;
+            syncDarkroomControlsFromPhoto(photo);
+            scheduleDarkroomDevelop();
+        }
+
         function updateDetailFocusPin(photo) {
-            const show = !state.isFullscreenEdit && (photo.settings.bokeh || 0) > 0.01 && state.activeDarkroomTab === 'bokeh';
+            const show = !state.isFullscreenEdit && !state.isSplitMode && (photo.settings.bokeh || 0) > 0.01 && state.activeDarkroomTab === 'bokeh';
             els.detailFocusPin.classList.toggle('hidden', !show);
             if (show) {
                 els.detailFocusPin.style.left = `${(photo.settings.focusX !== undefined ? photo.settings.focusX : 0.5) * 100}%`;
@@ -2410,12 +3210,34 @@
 
         function syncDarkroomControlsFromPhoto(photo) {
             const s = photo.settings;
+            const film = getFilmById(s.filmId);
 
-            // Pulsante Data post-scatto
+            els.dkFilmHint.textContent = film.hint;
+
+            // Copia/Incolla stato pulsante
+            const hasCopy = Boolean(state.copiedStyle);
+            els.btnDkPasteStyle.disabled = !hasCopy;
+            els.btnDkPasteStyle.className = `py-1.5 px-2 rounded-lg font-mono text-[10px] border transition ${
+                hasCopy
+                    ? 'bg-zinc-800 border-amberled text-amberled font-bold active:scale-95'
+                    : 'bg-zinc-900 border-zinc-800 text-zinc-500'
+            }`;
+
+            // Data post-scatto
             els.btnDetailDate.textContent = s.dateStamp ? 'DATA ON' : 'NO DATA';
-            els.btnDetailDate.className = `px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold border active:scale-95 transition ${
+            els.btnDetailDate.className = `px-1.5 py-1.5 rounded-lg font-mono text-[10px] font-bold border active:scale-95 transition ${
                 s.dateStamp ? 'bg-amberled/20 border-amberled text-amberled' : 'bg-zinc-900 border-zinc-700 text-zinc-400'
             }`;
+
+            els.btnDkDateYear.textContent = (s.dateYearMode || 'film') === 'film' ? 'Anno: Pellicola' : 'Anno: Reale';
+            els.btnDkDateOrder.textContent = (s.dateOrder || 'ymd') === 'dmy' ? "Ordine: GG MM 'AA" : "Ordine: 'AA MM GG";
+            const currentCorner = s.dateCorner || 'br';
+            document.querySelectorAll('.dk-datecorner-btn').forEach(btn => {
+                const active = btn.dataset.datecorner === currentCorner;
+                btn.className = `dk-datecorner-btn py-1 rounded font-mono text-[9px] border transition ${
+                    active ? 'bg-amberled text-black border-amberled font-bold' : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                }`;
+            });
 
             // Bokeh
             const bokehPct = Math.round((s.bokeh || 0) * 100);
@@ -2430,8 +3252,18 @@
 
             document.querySelectorAll('.dk-bokeh-style-btn').forEach(btn => {
                 const active = btn.dataset.bokehstyle === (s.bokehStyle || 'smooth');
-                btn.className = `dk-bokeh-style-btn py-1.5 rounded-lg font-mono text-[10px] border transition ${
+                btn.className = `dk-bokeh-style-btn py-1.5 px-1 rounded-lg font-mono text-[9px] border transition ${
                     active ? 'bg-amberled text-black border-amberled font-bold' : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                }`;
+            });
+
+            // Push / Pull
+            const push = s.pushStop || 0;
+            els.dkValPush.textContent = push === 0 ? 'STD (0)' : (push > 0 ? `+${push} Push` : `${push} Pull`);
+            document.querySelectorAll('.dk-push-btn').forEach(btn => {
+                const active = parseInt(btn.dataset.dkpush, 10) === push;
+                btn.className = `dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition ${
+                    active ? 'bg-amberled text-black border-amberled' : 'bg-zinc-900 text-zinc-300 border-zinc-700'
                 }`;
             });
 
@@ -2443,6 +3275,14 @@
             const grain = Math.round((s.grain !== undefined ? s.grain : 0.4) * 100);
             els.dkSliderGrain.value = grain;
             els.dkValGrain.textContent = `${grain}%`;
+
+            const expd = Math.round((s.expired || 0) * 100);
+            els.dkSliderExpired.value = expd;
+            els.dkValExpired.textContent = `${expd}%`;
+
+            const flash = Math.round((s.flash || 0) * 100);
+            els.dkSliderFlash.value = flash;
+            els.dkValFlash.textContent = `${flash}%`;
 
             const leak = Math.round((s.lightLeak || 0) * 100);
             els.dkSliderLeak.value = leak;
@@ -2460,7 +3300,7 @@
             els.dkSliderVignette.value = vig;
             els.dkValVignette.textContent = `${vig}%`;
 
-            // Cornici squadrate e dimensione precisa
+            // Cornici squadrate + didascalia
             const currentBorder = s.borderStyle || 'none';
             document.querySelectorAll('.dk-border-btn').forEach(btn => {
                 const active = btn.dataset.border === currentBorder;
@@ -2477,24 +3317,29 @@
             els.dkBorderSizeBox.classList.toggle('opacity-40', !hasBorder);
             els.dkBorderSizeBox.classList.toggle('pointer-events-none', !hasBorder);
 
+            if (document.activeElement !== els.dkInputCaption) {
+                els.dkInputCaption.value = s.caption || '';
+            }
+
             renderDarkroomFilmGrid(s.filmId);
+            renderRecipesList();
             updateDetailFocusPin(photo);
         }
 
-        // Sviluppo non distruttivo dal negativo RAW in Camera Oscura (con debounce fluido)
         let darkroomDebounce = null;
         function scheduleDarkroomDevelop() {
             clearTimeout(darkroomDebounce);
             els.detailStatusBadge.textContent = 'SVILUPPO IN CORSO...';
-            darkroomDebounce = setTimeout(redevelopActivePhoto, 90);
+            darkroomDebounce = setTimeout(redevelopActivePhoto, 95);
         }
 
         function redevelopActivePhoto() {
             const photo = getActiveDetailPhoto();
             if (!photo) return;
+            const myToken = ++redevelopToken;
 
-            const img = new Image();
-            img.onload = () => {
+            const processImage = (img) => {
+                if (myToken !== redevelopToken) return;
                 try {
                     const c = document.createElement('canvas');
                     c.width = img.naturalWidth || img.width;
@@ -2509,6 +3354,14 @@
                         els.detailPreviewImg.src = photo.filteredDataUrl;
                         els.detailStatusBadge.textContent = photo.filmName.toUpperCase();
                     }
+                    if (state.isSplitMode) {
+                        buildBorderMatchedRaw(photo, (url) => {
+                            if (state.isSplitMode && myToken === redevelopToken) {
+                                els.detailSplitRawImg.src = url;
+                                updateSplitVisual();
+                            }
+                        });
+                    }
                     savePhotoToDB(photo);
                     updateRollThumbnailUI();
                 } catch (err) {
@@ -2516,11 +3369,21 @@
                     els.detailStatusBadge.textContent = 'ERRORE SVILUPPO';
                 }
             };
-            img.src = photo.rawDataUrl;
+
+            if (activeRawImgCache.photoId === photo.id && activeRawImgCache.img) {
+                processImage(activeRawImgCache.img);
+            } else {
+                const img = new Image();
+                img.onload = () => {
+                    activeRawImgCache = { photoId: photo.id, img };
+                    processImage(img);
+                };
+                img.src = photo.rawDataUrl;
+            }
         }
 
         // =========================================================================
-        // 14. SALVATAGGIO IN GALLERIA / FOTO & DOWNLOAD MOBILE (BLOB + SHARE API)
+        // 15. SALVATAGGIO IN GALLERIA / FOTO & DOWNLOAD MOBILE
         // =========================================================================
         function dataUrlToBlob(dataUrl) {
             const parts = dataUrl.split(',');
@@ -2549,16 +3412,12 @@
             }
         }
 
-        async function shareToPhoneGallery(photo) {
+        async function shareAssetToPhoneGallery(dataUrl, filename, title) {
             try {
-                const blob = dataUrlToBlob(photo.filteredDataUrl);
-                const file = new File([blob], `RAWLOG_${photo.settings.filmId}_${photo.createdAt}.jpg`, { type: 'image/jpeg' });
-
+                const blob = dataUrlToBlob(dataUrl);
+                const file = new File([blob], filename, { type: blob.type || 'image/jpeg' });
                 if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-                    await navigator.share({
-                        files: [file],
-                        title: `RAWLOG — ${photo.filmName}`
-                    });
+                    await navigator.share({ files: [file], title });
                     return true;
                 }
             } catch (err) {
@@ -2567,23 +3426,173 @@
             return false;
         }
 
-        function openSaveGallerySheet(photo) {
-            els.saveSheetImg.src = photo.filteredDataUrl;
+        function openSaveModalWithAsset(dataUrl, filename, headingText) {
+            state.saveExportDataUrl = dataUrl;
+            state.saveExportFilename = filename;
+            els.saveModalTitle.textContent = headingText || 'SALVA IN FOTO / GALLERIA';
+            els.saveSheetImg.src = dataUrl;
             els.saveGalleryModal.classList.remove('hidden');
         }
 
         // =========================================================================
-        // 15. COLLEGAMENTO EVENTI UI
+        // 16. COLLEGAMENTO EVENTI UI + GESTI SUL MIRINO & SPLIT SLIDER
         // =========================================================================
+        function bindViewfinderGestures() {
+            let startX = 0;
+            let startY = 0;
+            let startEv = 0;
+            let pointerActive = false;
+            let gestureMode = null; // 'ev' | 'film' | null
+            let lastTapMs = 0;
+
+            const onDown = (clientX, clientY) => {
+                pointerActive = true;
+                startX = clientX;
+                startY = clientY;
+                startEv = state.ev;
+                gestureMode = null;
+            };
+
+            const onMove = (clientX, clientY) => {
+                if (!pointerActive) return;
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+
+                if (!gestureMode) {
+                    if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+                        gestureMode = 'ev';
+                    } else if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                        gestureMode = 'film';
+                    }
+                }
+
+                if (gestureMode === 'ev') {
+                    // Scorri in alto = più luminoso, in basso = più scuro
+                    const deltaEv = (-dy / 130) * 1.5;
+                    const clamped = Math.max(-1.5, Math.min(1.5, Math.round((startEv + deltaEv) * 10) / 10));
+                    if (clamped !== state.ev) {
+                        state.ev = clamped;
+                        syncLiveUI();
+                        showSwipeIndicator(`EV ${state.ev >= 0 ? '+' : ''}${state.ev.toFixed(1)}`);
+                    }
+                }
+            };
+
+            const onUp = (clientX, clientY) => {
+                if (!pointerActive) return;
+                pointerActive = false;
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+
+                if (gestureMode === 'film' && Math.abs(dx) > 36) {
+                    cycleLiveFilm(dx < 0 ? 1 : -1);
+                    gestureMode = null;
+                    return;
+                }
+
+                if (!gestureMode && Math.hypot(dx, dy) < 12) {
+                    const now = Date.now();
+                    if (now - lastTapMs < 280) {
+                        // Doppio tap: attiva/disattiva modalità Mirino Pulito
+                        lastTapMs = 0;
+                        playDialTick();
+                        state.cleanHud = !state.cleanHud;
+                        syncLiveUI();
+                        showSwipeIndicator(state.cleanHud ? 'MIRINO PULITO' : 'HUD ATTIVO');
+                        return;
+                    }
+                    lastTapMs = now;
+
+                    // Singolo tap: imposta punto di messa a fuoco Bokeh
+                    const rect = els.vfCanvas.getBoundingClientRect();
+                    state.focusX = Math.max(0.05, Math.min(0.95, (clientX - rect.left) / rect.width));
+                    state.focusY = Math.max(0.05, Math.min(0.95, (clientY - rect.top) / rect.height));
+                    els.vfFocusPin.style.left = `${state.focusX * 100}%`;
+                    els.vfFocusPin.style.top = `${state.focusY * 100}%`;
+                    if (state.liveBokeh > 0.01) {
+                        playDialTick();
+                    } else {
+                        els.vfFocusPin.classList.remove('hidden');
+                        setTimeout(() => {
+                            if (state.liveBokeh <= 0.01) els.vfFocusPin.classList.add('hidden');
+                        }, 600);
+                    }
+                }
+                gestureMode = null;
+            };
+
+            // Touch events
+            els.vfCanvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            els.vfCanvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            els.vfCanvas.addEventListener('touchend', (e) => {
+                const t = e.changedTouches[0];
+                if (t) onUp(t.clientX, t.clientY);
+            }, { passive: true });
+
+            // Mouse events (per desktop / anteprima collaborativa)
+            els.vfCanvas.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+            window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', (e) => onUp(e.clientX, e.clientY));
+        }
+
+        function bindSplitSliderEvents() {
+            let dragging = false;
+
+            const updateFromClientX = (clientX) => {
+                const rect = els.detailPhotoWrapper.getBoundingClientRect();
+                if (rect.width <= 0) return;
+                state.splitPct = Math.max(4, Math.min(96, ((clientX - rect.left) / rect.width) * 100));
+                updateSplitVisual();
+            };
+
+            els.detailSplitHandle.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                dragging = true;
+            });
+            els.detailSplitHandle.addEventListener('touchstart', () => {
+                dragging = true;
+            }, { passive: true });
+
+            window.addEventListener('mousemove', (e) => {
+                if (dragging && state.isSplitMode) updateFromClientX(e.clientX);
+            });
+            window.addEventListener('touchmove', (e) => {
+                if (dragging && state.isSplitMode && e.touches[0]) {
+                    updateFromClientX(e.touches[0].clientX);
+                }
+            }, { passive: true });
+
+            window.addEventListener('mouseup', () => { dragging = false; });
+            window.addEventListener('touchend', () => { dragging = false; });
+            window.addEventListener('touchcancel', () => { dragging = false; });
+        }
+
         function bindEvents() {
+            bindViewfinderGestures();
+            bindSplitSliderEvents();
+
             // Data Live
             els.btnLiveDate.addEventListener('click', () => {
                 playDialTick();
                 state.dateStamp = !state.dateStamp;
                 syncLiveUI();
             });
+            els.btnLiveDateYear.addEventListener('click', () => {
+                playDialTick();
+                state.dateYearMode = state.dateYearMode === 'film' ? 'real' : 'film';
+                syncLiveUI();
+            });
+            els.btnLiveDateOrder.addEventListener('click', () => {
+                playDialTick();
+                state.dateOrder = state.dateOrder === 'ymd' ? 'dmy' : 'ymd';
+                syncLiveUI();
+            });
 
-            // Orientamento Top Bar
+            // Orientamento
             els.btnOrientation.addEventListener('click', () => {
                 playDialTick();
                 state.orientation = state.orientation === 'portrait' ? 'landscape' : 'portrait';
@@ -2603,17 +3612,14 @@
                 resizeViewfinder();
             });
 
-            // Proporzioni
+            // Proporzioni & Griglia
             els.btnAspect.addEventListener('click', () => {
                 playDialTick();
                 const order = ['4:3', '3:2', '1:1'];
-                const nextIdx = (order.indexOf(state.aspectBase) + 1) % order.length;
-                state.aspectBase = order[nextIdx];
+                state.aspectBase = order[(order.indexOf(state.aspectBase) + 1) % order.length];
                 syncLiveUI();
                 resizeViewfinder();
             });
-
-            // Griglia
             els.btnGrid.addEventListener('click', () => {
                 playDialTick();
                 state.showGrid = !state.showGrid;
@@ -2630,6 +3636,28 @@
                 els.manualDrawer.classList.add('hidden');
             });
 
+            // Doppia Esposizione
+            els.btnDoubleExp.addEventListener('click', () => {
+                playDialTick();
+                if (state.doubleExpArmed) {
+                    state.doubleExpArmed = false;
+                    state.doubleExpCanvas = null;
+                    showToast('Doppia Esposizione disattivata');
+                } else {
+                    state.doubleExpArmed = true;
+                    state.doubleExpCanvas = null;
+                    showToast('2× EXP pronta: scatta il 1° fotogramma');
+                }
+                syncLiveUI();
+            });
+            els.btnCancelDouble.addEventListener('click', () => {
+                playDialTick();
+                state.doubleExpCanvas = null;
+                state.doubleExpArmed = false;
+                syncLiveUI();
+                showToast('1° fotogramma annullato');
+            });
+
             // Demo Controls
             els.btnCycleDemo.addEventListener('click', () => {
                 playDialTick();
@@ -2642,22 +3670,13 @@
                 startCamera();
             });
 
-            // Tocco sul mirino live per mettere a fuoco (Bokeh)
-            els.vfCanvas.addEventListener('click', (e) => {
-                const rect = els.vfCanvas.getBoundingClientRect();
-                state.focusX = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / rect.width));
-                state.focusY = Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / rect.height));
-                els.vfFocusPin.style.left = `${state.focusX * 100}%`;
-                els.vfFocusPin.style.top = `${state.focusY * 100}%`;
-                if (state.liveBokeh > 0.01) {
+            // Push/Pull live
+            document.querySelectorAll('.live-push-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
                     playDialTick();
-                } else {
-                    // Mostra brevemente il punto di fuoco tattile
-                    els.vfFocusPin.classList.remove('hidden');
-                    setTimeout(() => {
-                        if (state.liveBokeh <= 0.01) els.vfFocusPin.classList.add('hidden');
-                    }, 600);
-                }
+                    state.pushStop = parseInt(btn.dataset.livepush, 10);
+                    syncLiveUI();
+                });
             });
 
             // Slider Manuali Live
@@ -2678,7 +3697,17 @@
                 syncLiveUI();
             });
 
-            // Auto-salva toggle
+            // Preferenze Aptico, HUD Pulito, Auto-Salva
+            els.btnToggleHaptics.addEventListener('click', () => {
+                state.haptics = !state.haptics;
+                playDialTick();
+                syncLiveUI();
+            });
+            els.btnToggleCleanHud.addEventListener('click', () => {
+                playDialTick();
+                state.cleanHud = !state.cleanHud;
+                syncLiveUI();
+            });
             els.btnToggleAutosave.addEventListener('click', () => {
                 playDialTick();
                 state.autoSave = !state.autoSave;
@@ -2691,6 +3720,7 @@
                 playDialTick();
                 const film = getFilmById(state.filmId);
                 state.ev = 0;
+                state.pushStop = 0;
                 state.grain = film.grainBase;
                 state.lightLeak = 0.15;
                 state.liveBokeh = 0;
@@ -2700,10 +3730,8 @@
                 showToast('Controlli manuali ripristinati');
             });
 
-            // Importa foto locale dal telefono per testare tutti i filtri e la Camera Oscura
-            els.btnImportPhoto.addEventListener('click', () => {
-                els.fileImportInput.click();
-            });
+            // Importa foto locale dal telefono
+            els.btnImportPhoto.addEventListener('click', () => els.fileImportInput.click());
             els.fileImportInput.addEventListener('change', (e) => {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
@@ -2716,7 +3744,7 @@
                         els.manualDrawer.classList.add('hidden');
                         els.demoBanner.classList.remove('hidden');
                         els.demoBarText.textContent = 'FOTO IMPORTATA NEL MIRINO';
-                        els.badgeSensorMode.textContent = 'IMPORT RAW';
+                        els.badgeSensorMode.textContent = 'IMPORT';
                         showToast('Foto caricata nel mirino — premi Otturatore per svilupparla');
                     };
                     img.src = reader.result;
@@ -2734,10 +3762,8 @@
                 });
             });
 
-            // Otturatore
+            // Otturatore & Cambio Camera
             els.btnShutter.addEventListener('click', capturePhoto);
-
-            // Cambio fotocamera (o scena in modalità Demo)
             els.btnSwitchCam.addEventListener('click', () => {
                 playDialTick();
                 if (state.mode === 'camera') {
@@ -2750,7 +3776,7 @@
                 }
             });
 
-            // Apertura / Chiusura Rullino Locale
+            // Rullino Locale & Provino a Contatto
             els.btnOpenRoll.addEventListener('click', () => {
                 playDialTick();
                 els.manualDrawer.classList.add('hidden');
@@ -2760,14 +3786,33 @@
             els.btnCloseRoll.addEventListener('click', () => {
                 playDialTick();
                 setFullscreenEdit(false);
+                setSplitMode(false);
                 els.rollModal.classList.add('hidden');
+            });
+            els.btnRollModeGrid.addEventListener('click', () => {
+                playDialTick();
+                state.rollViewMode = 'grid';
+                renderRollGrid();
+            });
+            els.btnRollModeContact.addEventListener('click', () => {
+                playDialTick();
+                state.rollViewMode = 'contact';
+                renderRollGrid();
+            });
+            els.btnExportContact.addEventListener('click', () => {
+                playDialTick();
+                exportContactSheetImage();
             });
             els.btnBackToGrid.addEventListener('click', () => {
                 playDialTick();
                 showRollGrid();
             });
 
-            // Toggle Tutto Schermo in Camera Oscura (+ ESC da tastiera)
+            // Camera Oscura: Split Slider & Tutto Schermo
+            els.btnToggleSplit.addEventListener('click', () => {
+                playDialTick();
+                setSplitMode(!state.isSplitMode);
+            });
             els.btnToggleFullscreen.addEventListener('click', () => {
                 playDialTick();
                 setFullscreenEdit(!state.isFullscreenEdit);
@@ -2778,7 +3823,7 @@
                 }
             });
 
-            // Toggle Data post-scatto in Camera Oscura
+            // Toggle Data post-scatto + Opzioni Data
             els.btnDetailDate.addEventListener('click', () => {
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
@@ -2786,6 +3831,32 @@
                 photo.settings.dateStamp = !photo.settings.dateStamp;
                 syncDarkroomControlsFromPhoto(photo);
                 scheduleDarkroomDevelop();
+            });
+            els.btnDkDateYear.addEventListener('click', () => {
+                const photo = getActiveDetailPhoto();
+                if (!photo) return;
+                playDialTick();
+                photo.settings.dateYearMode = (photo.settings.dateYearMode || 'film') === 'film' ? 'real' : 'film';
+                syncDarkroomControlsFromPhoto(photo);
+                scheduleDarkroomDevelop();
+            });
+            els.btnDkDateOrder.addEventListener('click', () => {
+                const photo = getActiveDetailPhoto();
+                if (!photo) return;
+                playDialTick();
+                photo.settings.dateOrder = (photo.settings.dateOrder || 'ymd') === 'ymd' ? 'dmy' : 'ymd';
+                syncDarkroomControlsFromPhoto(photo);
+                scheduleDarkroomDevelop();
+            });
+            document.querySelectorAll('.dk-datecorner-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const photo = getActiveDetailPhoto();
+                    if (!photo) return;
+                    playDialTick();
+                    photo.settings.dateCorner = btn.dataset.datecorner;
+                    syncDarkroomControlsFromPhoto(photo);
+                    scheduleDarkroomDevelop();
+                });
             });
 
             // Confronta RAW Originale (tieni premuto)
@@ -2805,9 +3876,7 @@
                 if (!photo) return;
                 els.detailPreviewImg.src = photo.filteredDataUrl;
                 els.detailStatusBadge.textContent = photo.filmName.toUpperCase();
-                if (state.isFullscreenEdit) {
-                    els.detailStatusBadge.classList.add('hidden');
-                }
+                if (state.isFullscreenEdit) els.detailStatusBadge.classList.add('hidden');
             };
             els.btnCompareRaw.addEventListener('mousedown', showRawStart);
             els.btnCompareRaw.addEventListener('touchstart', showRawStart, { passive: false });
@@ -2815,9 +3884,9 @@
             window.addEventListener('touchend', showRawEnd);
             window.addEventListener('touchcancel', showRawEnd);
 
-            // Tocco sulla foto in Camera Oscura per spostare il punto di messa a fuoco Bokeh
+            // Tocco sulla foto in Camera Oscura per spostare il fuoco Bokeh
             els.detailPreviewImg.addEventListener('click', (e) => {
-                if (state.isFullscreenEdit) return;
+                if (state.isFullscreenEdit || state.isSplitMode) return;
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
                 const rect = els.detailPreviewImg.getBoundingClientRect();
@@ -2828,9 +3897,72 @@
                 }
                 playDialTick();
                 syncDarkroomControlsFromPhoto(photo);
-                if ((photo.settings.bokeh || 0) > 0.01) {
-                    scheduleDarkroomDevelop();
+                if ((photo.settings.bokeh || 0) > 0.01) scheduleDarkroomDevelop();
+            });
+
+            // Azioni Rapide Camera Oscura: Sorpresa, Copia, Incolla, Ricette
+            els.btnDkSurprise.addEventListener('click', () => {
+                const photo = getActiveDetailPhoto();
+                if (!photo) return;
+                playDialTick();
+                const analogFilms = FILMS.filter(f => f.id !== 'raw');
+                const rndFilm = analogFilms[Math.floor(Math.random() * analogFilms.length)];
+                const borders = ['none', 'white', 'black', 'print', 'film35', 'polaroid'];
+                const rndBorder = rndFilm.id === 'polaroid70' ? 'polaroid' : borders[Math.floor(Math.random() * borders.length)];
+
+                applyStylePresetToPhoto(photo, {
+                    filmId: rndFilm.id,
+                    pushStop: [0, 0, 1, -1][Math.floor(Math.random() * 4)],
+                    grain: Math.min(0.9, rndFilm.grainBase + Math.random() * 0.25),
+                    lightLeak: Math.random() > 0.45 ? +(Math.random() * 0.35).toFixed(2) : 0,
+                    expired: Math.random() > 0.55 ? +(Math.random() * 0.45).toFixed(2) : 0,
+                    flash: Math.random() > 0.65 ? +(Math.random() * 0.4).toFixed(2) : 0,
+                    dust: Math.random() > 0.4 ? +(0.15 + Math.random() * 0.4).toFixed(2) : 0,
+                    aberration: Math.random() > 0.6 ? +(Math.random() * 0.35).toFixed(2) : 0,
+                    vignette: Math.min(0.75, rndFilm.vignetteBase + Math.random() * 0.25),
+                    borderStyle: rndBorder,
+                    borderSize: rndBorder === 'polaroid' ? 7.0 : 5.5
+                });
+                showToast(`Sviluppo sorpresa: ${rndFilm.name}`);
+            });
+
+            els.btnDkCopyStyle.addEventListener('click', () => {
+                const photo = getActiveDetailPhoto();
+                if (!photo) return;
+                playDialTick();
+                state.copiedStyle = extractStyleSnapshot(photo.settings);
+                syncDarkroomControlsFromPhoto(photo);
+                showToast('Stile copiato — aprì un altro scatto e premi Incolla');
+            });
+
+            els.btnDkPasteStyle.addEventListener('click', () => {
+                const photo = getActiveDetailPhoto();
+                if (!photo || !state.copiedStyle) return;
+                playDialTick();
+                applyStylePresetToPhoto(photo, state.copiedStyle);
+                showToast('Stile applicato allo scatto corrente');
+            });
+
+            els.btnSaveRecipe.addEventListener('click', () => {
+                const photo = getActiveDetailPhoto();
+                if (!photo) return;
+                const name = (els.inputRecipeName.value || '').trim();
+                if (!name) {
+                    showToast('Scrivi un nome per la ricetta (es. Sera Calda)');
+                    els.inputRecipeName.focus();
+                    return;
                 }
+                playDialTick();
+                state.recipes.unshift({
+                    id: `rec_${Date.now()}`,
+                    name,
+                    settings: extractStyleSnapshot(photo.settings)
+                });
+                if (state.recipes.length > 16) state.recipes.pop();
+                persistRecipes();
+                els.inputRecipeName.value = '';
+                renderRecipesList();
+                showToast(`Ricetta "${name}" salvata`);
             });
 
             // Schede Camera Oscura
@@ -2867,7 +3999,18 @@
                 });
             });
 
-            // Controlli Setup Originali Camera Oscura
+            // Push/Pull & Setup Originali Camera Oscura
+            document.querySelectorAll('.dk-push-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const photo = getActiveDetailPhoto();
+                    if (!photo) return;
+                    playDialTick();
+                    photo.settings.pushStop = parseInt(btn.dataset.dkpush, 10);
+                    syncDarkroomControlsFromPhoto(photo);
+                    scheduleDarkroomDevelop();
+                });
+            });
+
             els.dkSliderEv.addEventListener('input', (e) => {
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
@@ -2879,6 +4022,20 @@
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
                 photo.settings.grain = parseInt(e.target.value, 10) / 100;
+                syncDarkroomControlsFromPhoto(photo);
+                scheduleDarkroomDevelop();
+            });
+            els.dkSliderExpired.addEventListener('input', (e) => {
+                const photo = getActiveDetailPhoto();
+                if (!photo) return;
+                photo.settings.expired = parseInt(e.target.value, 10) / 100;
+                syncDarkroomControlsFromPhoto(photo);
+                scheduleDarkroomDevelop();
+            });
+            els.dkSliderFlash.addEventListener('input', (e) => {
+                const photo = getActiveDetailPhoto();
+                if (!photo) return;
+                photo.settings.flash = parseInt(e.target.value, 10) / 100;
                 syncDarkroomControlsFromPhoto(photo);
                 scheduleDarkroomDevelop();
             });
@@ -2911,7 +4068,7 @@
                 scheduleDarkroomDevelop();
             });
 
-            // Cornici Squadrate
+            // Cornici Squadrate & Dimensione Precisa & Didascalia
             document.querySelectorAll('.dk-border-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const photo = getActiveDetailPhoto();
@@ -2926,7 +4083,6 @@
                 });
             });
 
-            // Dimensione di precisione cornice (1.0% - 25.0%, passo 0.5%)
             const updateBorderSizeValue = (newSize) => {
                 const photo = getActiveDetailPhoto();
                 if (!photo || (photo.settings.borderStyle || 'none') === 'none') return;
@@ -2944,25 +4100,31 @@
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
                 playDialTick();
-                const curr = photo.settings.borderSize !== undefined ? photo.settings.borderSize : 6.0;
-                updateBorderSizeValue(curr - 0.5);
+                updateBorderSizeValue((photo.settings.borderSize !== undefined ? photo.settings.borderSize : 6.0) - 0.5);
             });
             els.btnBorderPlus.addEventListener('click', () => {
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
                 playDialTick();
-                const curr = photo.settings.borderSize !== undefined ? photo.settings.borderSize : 6.0;
-                updateBorderSizeValue(curr + 0.5);
+                updateBorderSizeValue((photo.settings.borderSize !== undefined ? photo.settings.borderSize : 6.0) + 0.5);
             });
 
-            // Esportazione Foto in Galleria / RAW / Elimina (senza confirm())
+            els.dkInputCaption.addEventListener('input', (e) => {
+                const photo = getActiveDetailPhoto();
+                if (!photo) return;
+                photo.settings.caption = e.target.value;
+                scheduleDarkroomDevelop();
+            });
+
+            // Esportazione Foto / Provino / RAW / Elimina
             els.btnSaveGallery.addEventListener('click', async () => {
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
                 playDialTick();
-                const shared = await shareToPhoneGallery(photo);
+                const filename = `RAWLOG_${photo.settings.filmId}_${photo.createdAt}.jpg`;
+                const shared = await shareAssetToPhoneGallery(photo.filteredDataUrl, filename, `RAWLOG — ${photo.filmName}`);
                 if (!shared) {
-                    openSaveGallerySheet(photo);
+                    openSaveModalWithAsset(photo.filteredDataUrl, filename, 'SALVA IN FOTO / GALLERIA');
                 }
             });
 
@@ -2971,18 +4133,14 @@
             });
 
             els.btnNativeShare.addEventListener('click', async () => {
-                const photo = getActiveDetailPhoto();
-                if (!photo) return;
-                const shared = await shareToPhoneGallery(photo);
-                if (!shared) {
-                    showToast('Tieni premuto sulla foto sopra → "Salva in Foto"');
-                }
+                if (!state.saveExportDataUrl) return;
+                const shared = await shareAssetToPhoneGallery(state.saveExportDataUrl, state.saveExportFilename, 'RAWLOG');
+                if (!shared) showToast('Tieni premuto sulla foto sopra → "Salva in Foto"');
             });
 
             els.btnDirectDownload.addEventListener('click', () => {
-                const photo = getActiveDetailPhoto();
-                if (!photo) return;
-                triggerDirectDownload(photo.filteredDataUrl, `RAWLOG_${photo.settings.filmId}_${photo.createdAt}.jpg`);
+                if (!state.saveExportDataUrl) return;
+                triggerDirectDownload(state.saveExportDataUrl, state.saveExportFilename);
             });
 
             els.btnDownloadRaw.addEventListener('click', () => {
@@ -2992,7 +4150,7 @@
                 triggerDirectDownload(photo.rawDataUrl, `RAWLOG_NEGATIVE_${photo.createdAt}.png`);
             });
 
-            // Eliminazione sicura a doppio clic (senza confirm() di sistema)
+            // Eliminazione sicura a doppio tocco (mai confirm())
             els.btnDeletePhoto.addEventListener('click', () => {
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
@@ -3028,17 +4186,17 @@
         }
 
         // =========================================================================
-        // 16. AVVIO APPLICAZIONE SU WINDOW LOAD
+        // 17. AVVIO APPLICAZIONE SU WINDOW LOAD
         // =========================================================================
         window.addEventListener('load', async () => {
             try {
+                loadRecipes();
                 bindEvents();
                 syncLiveUI();
                 resizeViewfinder();
                 await loadPhotosFromDB();
                 updateRollThumbnailUI();
 
-                // Avvia loop live e prova ad agganciare la fotocamera
                 requestAnimationFrame(liveRenderLoop);
                 startCamera();
             } catch (err) {
