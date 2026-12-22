@@ -42,16 +42,19 @@
     <style>
   :root {
     --bg-oled: #000000;
-    --bg-chassis: #0c0c0e;
-    --bg-panel: rgba(12, 12, 14, 0.96);
-    --bg-card: #141418;
-    --border-subtle: rgba(255, 255, 255, 0.09);
-    --border-strong: rgba(255, 255, 255, 0.16);
+    --bg-metal: #111114;
+    --bg-metal-hi: #1b1b20;
+    --bg-vulcanite: #0a0a0c;
+    --bg-panel: rgba(11, 11, 13, 0.97);
+    --border-subtle: rgba(255, 255, 255, 0.085);
+    --border-metal: rgba(255, 255, 255, 0.15);
     --accent: #f59e0b;
-    --accent-warm: #ff7b1c;
+    --accent-brass: #d99b43;
+    --accent-warm: #ff6b1a;
     --accent-soft: rgba(245, 158, 11, 0.22);
+    --shutter-red: #dc2626;
     --text-main: #f4f4f5;
-    --text-muted: #a1a1aa;
+    --text-muted: #9ca3af;
   }
 
   *, *::before, *::after {
@@ -82,28 +85,182 @@
     -webkit-user-select: text;
   }
 
-  /* Safe-area Pixel 8 Pro (foro camera centrale + gesture pill Android) */
+  /* Safe-area Google Pixel 8 Pro (Verticale + Orizzontale con foro camera laterale) */
   .safe-pt { padding-top: max(10px, env(safe-area-inset-top)); }
   .safe-pb { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   .safe-px {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
   }
+  .safe-pl { padding-left: max(10px, env(safe-area-inset-left)); }
+  .safe-pr { padding-right: max(10px, env(safe-area-inset-right)); }
 
-  /* Pannello scuro OLED leggero (ottimizzato 120Hz Pixel 8 Pro) */
+  /* ================= MATERIALI MACCHINA ANALOGICA VINTAGE ================= */
+
+  /* Piastra superiore in titanio/alluminio anodizzato spazzolato (stile Leica M6 / Contax) */
+  .metal-plate {
+    background-color: #111114;
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.015) 35%, rgba(0, 0, 0, 0.25) 100%),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.014) 0px, rgba(255, 255, 255, 0.014) 1px, transparent 1px, transparent 3px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  /* Rivestimento vulcanite / pelle martellata da corpo macchina analogico */
+  .vulcanite-body {
+    background-color: #09090b;
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.042) 0.85px, transparent 0.85px),
+      radial-gradient(rgba(0, 0, 0, 0.65) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.35) 100%);
+    background-size: 5px 5px, 5px 5px, 100% 100%;
+    background-position: 0 0, 2.5px 2.5px, 0 0;
+  }
+
+  .analog-chassis {
+    background-color: #0d0d10;
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 28%),
+      radial-gradient(rgba(255, 255, 255, 0.028) 0.9px, transparent 0.9px);
+    background-size: 100% 100%, 4.5px 4.5px;
+  }
+
   .panel-oled {
     background: var(--bg-panel);
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
 
-  /* Texture zigrinata sottile da corpo macchina analogico */
-  .analog-chassis {
-    background-color: #0b0b0d;
+  /* Interruttore fisico fresato stile Leica/Nikon */
+  .machined-btn {
+    background: linear-gradient(180deg, #1c1c21 0%, #121216 100%);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.10),
+      0 1px 3px rgba(0, 0, 0, 0.65);
+    color: #d4d4d8;
+    transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+  }
+  .machined-btn:active {
+    transform: scale(0.95);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8);
+  }
+  .machined-btn.is-active {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.24) 0%, rgba(245, 158, 11, 0.11) 100%);
+    border-color: rgba(245, 158, 11, 0.85);
+    color: #fbbf24;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 224, 150, 0.25),
+      0 0 10px rgba(245, 158, 11, 0.16);
+  }
+
+  /* Finestrella rullino 35mm sul dorso (stile Contax T2 / Nikon F100) */
+  .film-window-cutout {
+    background: linear-gradient(180deg, #050506 0%, #111114 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 2px 8px rgba(0, 0, 0, 0.95),
+      0 1px 0 rgba(255, 255, 255, 0.08);
+    position: relative;
+    overflow: hidden;
+  }
+  .film-window-cutout::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, transparent 42%, transparent 100%);
+  }
+
+  /* Finestra contatore meccanico scatti (00/36) */
+  .frame-counter-window {
+    background: radial-gradient(circle at 50% 40%, #141417, #040405 80%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.95), 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  /* Pulsante Otturatore Meccanico con ghiera zigrinata & filetto scatto flessibile */
+  .shutter-btn-outer {
+    background:
+      conic-gradient(from 0deg, #2d2d33, #4a4a52, #25252a, #42424a, #2d2d33);
+    box-shadow:
+      0 6px 20px rgba(0, 0, 0, 0.85),
+      inset 0 1px 1px rgba(255, 255, 255, 0.35),
+      0 0 0 2px rgba(0, 0, 0, 0.9),
+      0 0 0 3px rgba(255, 255, 255, 0.10);
+    transition: transform 0.08s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .shutter-btn-outer:active {
+    transform: scale(0.93);
+  }
+  .shutter-btn-inner {
+    background: radial-gradient(circle at 32% 28%, #f4f4f5 0%, #d4d4d8 52%, #a1a1aa 100%);
+    box-shadow:
+      inset 0 2px 5px rgba(255, 255, 255, 0.7),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.45);
+  }
+  .shutter-release-core {
+    background: radial-gradient(circle at 35% 30%, #ef4444 0%, #b91c1c 75%, #7f1d1d 100%);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.7);
+  }
+
+  /* Ghiera Verticale Zigrinata in Metallo (Impugnatura Orizzontale Pixel 8 Pro) */
+  .thumbwheel-vertical {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 92px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #060608 0%, #1b1b20 26%, #26262d 50%, #17171b 78%, #070709 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 8px 14px rgba(0, 0, 0, 0.9),
+      inset 0 -8px 14px rgba(0, 0, 0, 0.9),
+      0 2px 8px rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+    touch-action: none;
+    cursor: ns-resize;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .thumbwheel-vertical.is-scrubbing {
+    border-color: rgba(245, 158, 11, 0.78);
+    box-shadow:
+      inset 0 8px 14px rgba(0, 0, 0, 0.92),
+      inset 0 -8px 14px rgba(0, 0, 0, 0.92),
+      0 0 0 2px rgba(245, 158, 11, 0.22);
+  }
+  .thumbwheel-ridges {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     background-image:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 24%),
-      radial-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 0);
-    background-size: 100% 100%, 4px 4px;
+      repeating-linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.24) 0px,
+        rgba(255, 255, 255, 0.24) 1px,
+        rgba(0, 0, 0, 0.65) 1px,
+        rgba(0, 0, 0, 0.65) 3px,
+        transparent 3px,
+        transparent 9px
+      );
+    background-position: 0 0;
+  }
+  .thumbwheel-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.82) 0%, transparent 28%, transparent 72%, rgba(0, 0, 0, 0.82) 100%);
+  }
+  .thumbwheel-center-line {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 50%;
+    height: 2px;
+    transform: translateY(-50%);
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+    pointer-events: none;
   }
 
   /* Contenitori scorrevoli fluidi a 120Hz */
@@ -128,14 +285,14 @@
   .range-row {
     padding: 10px 8px;
     border-radius: 10px;
-    border: 1px solid transparent;
+    border: 1px solid rgba(255, 255, 255, 0.05);
     background: rgba(255, 255, 255, 0.02);
     touch-action: pan-y;
     transition: background-color 0.14s ease, border-color 0.14s ease;
   }
   .range-row.is-scrubbing {
     background: rgba(245, 158, 11, 0.08);
-    border-color: rgba(245, 158, 11, 0.32);
+    border-color: rgba(245, 158, 11, 0.35);
   }
 
   /* Slider analogici ad alta precisione */
@@ -150,9 +307,7 @@
     touch-action: pan-y;
   }
 
-  /* Su dispositivi touch (Pixel 8 Pro): impedisce COMPLETAMENTE al browser
-     di spostare lo slider al semplice tocco di appoggio/scroll.
-     Lo scorrimento verticale e lo scrubbing orizzontale relativo sono gestiti via JS. */
+  /* Su dispositivi touch (Pixel 8 Pro): impedisce il salto al tocco */
   @media (pointer: coarse) {
     .range-row input[type="range"],
     .scroll-safe-panel input[type="range"],
@@ -168,7 +323,6 @@
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.18);
   }
-
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
@@ -181,14 +335,12 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
     transition: transform 0.1s ease, background-color 0.1s ease, box-shadow 0.1s ease;
   }
-
   input[type="range"]::-moz-range-track {
     width: 100%;
     height: 4px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.18);
   }
-
   input[type="range"]::-moz-range-thumb {
     width: 22px;
     height: 22px;
@@ -197,7 +349,6 @@
     border: 2px solid #09090b;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
   }
-
   input[type="range"].is-scrubbing::-webkit-slider-runnable-track {
     background: rgba(245, 158, 11, 0.6);
   }
@@ -207,22 +358,22 @@
     box-shadow: 0 0 0 8px var(--accent-soft);
   }
 
-  /* Ghiera Analogica Vernier (Camera Oscura — zero tocchi accidentali) */
+  /* Ghiera Orizzontale Vernier (Camera Oscura — zero tocchi accidentali) */
   .vernier-track {
     position: relative;
-    height: 52px;
+    height: 50px;
     border-radius: 12px;
-    background: linear-gradient(180deg, #070709 0%, #121216 50%, #09090c 100%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85);
+    background: linear-gradient(180deg, #070709 0%, #15151a 50%, #09090c 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.9);
     overflow: hidden;
     touch-action: none;
     cursor: ew-resize;
     transition: border-color 0.14s ease, box-shadow 0.14s ease;
   }
   .vernier-track.is-scrubbing {
-    border-color: rgba(245, 158, 11, 0.65);
-    box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.9), 0 0 0 2px rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.72);
+    box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.92), 0 0 0 2px rgba(245, 158, 11, 0.18);
   }
   .vernier-ticks {
     position: absolute;
@@ -238,15 +389,15 @@
       ),
       repeating-linear-gradient(
         90deg,
-        rgba(245, 158, 11, 0.55) 0px,
-        rgba(245, 158, 11, 0.55) 1.5px,
+        rgba(245, 158, 11, 0.60) 0px,
+        rgba(245, 158, 11, 0.60) 1.5px,
         transparent 1.5px,
         transparent 50px
       );
-    background-size: 100% 14px, 100% 24px;
+    background-size: 100% 13px, 100% 23px;
     background-position: 0px 100%, 0px 100%;
     background-repeat: repeat-x;
-    opacity: 0.85;
+    opacity: 0.88;
   }
   .vernier-fade {
     position: absolute;
@@ -262,7 +413,7 @@
     width: 2px;
     transform: translateX(-50%);
     background: var(--accent);
-    box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.9);
     pointer-events: none;
     border-radius: 2px;
   }
@@ -286,39 +437,18 @@
     );
   }
 
-  /* Tendina otturatore meccanico SLR (realistico dark-blink + luce) */
+  /* Tendina otturatore meccanico SLR */
   @keyframes shutterCurtain {
     0%   { opacity: 0; background: #000000; }
-    20%  { opacity: 0.94; background: #000000; }
+    20%  { opacity: 0.95; background: #000000; }
     58%  { opacity: 0.88; background: #000000; }
-    78%  { opacity: 0.24; background: #fff4df; }
+    78%  { opacity: 0.22; background: #fff4df; }
     100% { opacity: 0; background: transparent; }
   }
   .shutter-flash-active {
     animation: shutterCurtain 210ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
   }
 
-  /* Pulsante otturatore meccanico zigrinato */
-  .shutter-btn-outer {
-    background: radial-gradient(circle at 35% 30%, #3a3a40, #161619 72%);
-    box-shadow:
-      0 4px 16px rgba(0, 0, 0, 0.7),
-      inset 0 1px 1px rgba(255, 255, 255, 0.22),
-      0 0 0 2px rgba(255, 255, 255, 0.08);
-  }
-  .shutter-btn-inner {
-    background: radial-gradient(circle at 35% 30%, #f4f4f5, #d4d4d8 80%);
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
-  }
-
-  /* Finestra contatore meccanico scatti (stile Leica / Nikon top plate) */
-  .frame-counter-window {
-    background: #050506;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9);
-  }
-
-  /* Indicatore visivo compatto sopra i pannelli editing */
   .touch-hint {
     font-size: 10px;
     letter-spacing: 0.03em;
@@ -339,11 +469,9 @@
     border-radius: 0 !important;
   }
 
-  canvas {
-    image-rendering: auto;
-  }
+  canvas { image-rendering: auto; }
 
-  /* Schermo pieno OLED su Pixel 8 Pro e smartphone */
+  /* Schermo pieno OLED su smartphone */
   @media (max-width: 640px) {
     #app, #app-shell {
       width: 100%;
@@ -353,81 +481,336 @@
       border-radius: 0 !important;
     }
   }
+
+  /* =====================================================================
+     MODALITÀ ORIZZONTALE: VERA FOTOCAMERA ANALOGICA VINTAGE 35mm
+     Si attiva ruotando il Pixel 8 Pro in landscape (o da pulsante Cam Orz)
+     ===================================================================== */
+  .land-only { display: none; }
+  .port-only { display: flex; }
+  .port-only-block { display: block; }
+
+  @media (orientation: landscape) and (max-height: 640px) {
+    .land-only { display: flex; }
+    .land-only-grid { display: grid; }
+    .port-only,
+    .port-only-block { display: none !important; }
+
+    #app-shell {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100dvh !important;
+      flex-direction: row !important;
+      border: 0 !important;
+    }
+
+    /* Piastra Sinistra: nome inciso, finestrella rullino, leve meccaniche */
+    #cam-top-plate {
+      width: clamp(128px, 16.5vw, 158px);
+      height: 100%;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      align-items: stretch !important;
+      border-bottom: 0 !important;
+      border-right: 1px solid rgba(255, 255, 255, 0.11);
+      padding-top: max(10px, env(safe-area-inset-top)) !important;
+      padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+      padding-left: max(10px, env(safe-area-inset-left)) !important;
+      padding-right: 10px !important;
+      gap: 6px !important;
+    }
+
+    /* Mirino Ottico Centrale a tutta altezza */
+    #vf-container {
+      flex: 1 1 auto;
+      height: 100%;
+      padding: 6px 8px !important;
+    }
+
+    /* Impugnatura Destra: Contatore 00/36, Ghiera Verticale Zigrinata, Otturatore */
+    #cam-control-deck {
+      width: clamp(138px, 18.5vw, 174px);
+      height: 100%;
+      border-top: 0 !important;
+      border-left: 1px solid rgba(255, 255, 255, 0.11);
+      padding-top: max(10px, env(safe-area-inset-top)) !important;
+      padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+      padding-left: 10px !important;
+      padding-right: max(12px, env(safe-area-inset-right)) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+    }
+
+    /* Banner demo/doppia esposizione fluttuanti sopra il mirino (non rubano spazio laterale) */
+    #demo-banner,
+    #double-exp-banner {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 3px 10px;
+      max-width: 55vw;
+    }
+
+    /* Rullino & Camera Oscura a tutto schermo orizzontale (Layout Pro Side-by-Side!) */
+    #roll-modal > div,
+    #save-gallery-modal > div {
+      max-width: 100% !important;
+      border: 0 !important;
+    }
+
+    #roll-detail-view {
+      flex-direction: row !important;
+    }
+
+    #dk-left-stage-col {
+      flex: 1 1 56% !important;
+      min-width: 0;
+      height: 100% !important;
+      border-right: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    #dk-right-controls-col {
+      width: clamp(320px, 44vw, 430px) !important;
+      height: 100% !important;
+      max-height: 100% !important;
+      border-top: 0 !important;
+    }
+
+    #dk-tools-panel {
+      flex: 1 1 auto !important;
+      max-height: none !important;
+      border-top: 0 !important;
+    }
+
+    #detail-preview-img {
+      max-height: calc(100dvh - 68px) !important;
+    }
+  }
+
+  /* Classe equivalente per anteprima/forzatura Camera Orizzontale anche su desktop */
+  body.force-land-cam .land-only { display: flex; }
+  body.force-land-cam .land-only-grid { display: grid; }
+  body.force-land-cam .port-only,
+  body.force-land-cam .port-only-block { display: none !important; }
+  body.force-land-cam #app-shell {
+    width: 100% !important;
+    max-width: 980px !important;
+    height: min(100dvh, 460px) !important;
+    margin: auto;
+    flex-direction: row !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 18px !important;
+  }
+  body.force-land-cam #cam-top-plate {
+    width: 152px;
+    height: 100%;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    align-items: stretch !important;
+    border-bottom: 0 !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.11);
+    padding: 12px 10px !important;
+    gap: 6px !important;
+  }
+  body.force-land-cam #vf-container {
+    flex: 1 1 auto;
+    height: 100%;
+    padding: 8px !important;
+  }
+  body.force-land-cam #cam-control-deck {
+    width: 168px;
+    height: 100%;
+    border-top: 0 !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.11);
+    padding: 12px 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+
+  /* Disposizione ergonomica switches e cluster otturatore in modalità Orizzontale */
+  @media (orientation: landscape) and (max-height: 640px) {
+    #cam-top-switches {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px !important;
+      width: 100%;
+    }
+    #cam-top-switches > button {
+      justify-content: center;
+      padding: 6px 4px !important;
+      width: 100%;
+    }
+    #cam-top-switches > #btn-manual-drawer {
+      grid-column: 1 / -1;
+    }
+    #cam-shutter-cluster {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 0 !important;
+      justify-items: center;
+      align-items: center;
+    }
+    #cam-shutter-cluster > #btn-shutter {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      width: 64px !important;
+      height: 64px !important;
+    }
+    #cam-shutter-cluster > #btn-open-roll {
+      grid-column: 1;
+      grid-row: 2;
+      width: 44px !important;
+      height: 44px !important;
+    }
+    #cam-shutter-cluster > #btn-switch-cam {
+      grid-column: 2;
+      grid-row: 2;
+      width: 44px !important;
+      height: 44px !important;
+    }
+  }
+  body.force-land-cam #cam-top-switches {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px !important;
+    width: 100%;
+  }
+  body.force-land-cam #cam-top-switches > button {
+    justify-content: center;
+    padding: 6px 4px !important;
+    width: 100%;
+  }
+  body.force-land-cam #cam-top-switches > #btn-manual-drawer {
+    grid-column: 1 / -1;
+  }
+  body.force-land-cam #cam-shutter-cluster {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 0 !important;
+    justify-items: center;
+    align-items: center;
+  }
+  body.force-land-cam #cam-shutter-cluster > #btn-shutter {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 64px !important;
+    height: 64px !important;
+  }
+  body.force-land-cam #cam-shutter-cluster > #btn-open-roll {
+    grid-column: 1;
+    grid-row: 2;
+    width: 44px !important;
+    height: 44px !important;
+  }
+  body.force-land-cam #cam-shutter-cluster > #btn-switch-cam {
+    grid-column: 2;
+    grid-row: 2;
+    width: 44px !important;
+    height: 44px !important;
+  }
 </style>
 </head>
 <body class="font-sans antialiased bg-black text-zinc-100 flex justify-center">
 
-    <!-- Contenitore Principale Mobile App (Full-Screen OLED su Pixel 8 Pro) -->
+    <!-- ================= CORPO MACCHINA ANALOGICA RAWLOG M8 ================= -->
     <div id="app-shell" class="relative w-full max-w-[520px] h-[100dvh] flex flex-col bg-black border-x border-zinc-900 overflow-hidden">
 
-        <!-- Elemento video nascosto per il flusso fotocamera -->
         <video id="camera-video" playsinline autoplay muted class="hidden"></video>
-        <!-- Input nascosto per importare una foto nel mirino -->
         <input id="file-import-input" type="file" accept="image/*" class="hidden">
-        <!-- Input nascosto per importare una foto direttamente nel Rullino / Camera Oscura -->
         <input id="file-direct-import-input" type="file" accept="image/*" class="hidden">
 
-        <!-- ================= BARRA SUPERIORE (TOP BAR PIXEL 8 PRO) ================= -->
-        <header class="shrink-0 z-20 safe-pt safe-px pb-2 analog-chassis border-b border-zinc-800/80 flex items-center justify-between gap-1.5">
-            <!-- Logo + Stato RAW -->
-            <div class="flex items-center gap-1.5 min-w-0">
-                <div class="w-2 h-2 rounded-full bg-amberled shadow-[0_0_8px_#f59e0b] shrink-0"></div>
-                <span class="font-mono font-bold tracking-[0.14em] text-xs text-zinc-100">RAWLOG</span>
-                <span id="badge-sensor-mode" class="hidden min-[380px]:inline-block px-1.5 py-0.5 rounded bg-black/80 border border-zinc-700/80 font-mono text-[9px] text-amberled">
+        <!-- ================= PIASTRA SUPERIORE (Verticale) / PIASTRA SINISTRA (Orizzontale) ================= -->
+        <header id="cam-top-plate" class="shrink-0 z-20 safe-pt safe-px pb-2 metal-plate border-b border-zinc-800/80 flex items-center justify-between gap-1.5">
+            <!-- Incisione Corpo Macchina + LED di Stato -->
+            <div class="flex items-center justify-between gap-1.5 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-amberled shadow-[0_0_8px_#f59e0b] shrink-0"></span>
+                    <div class="leading-none">
+                        <span class="font-mono font-bold tracking-[0.16em] text-[11px] text-zinc-100 block">RAWLOG</span>
+                        <span class="land-only font-mono text-[8px] tracking-[0.2em] text-zinc-500 mt-0.5">M8 · 35mm</span>
+                    </div>
+                </div>
+                <span id="badge-sensor-mode" class="px-1.5 py-0.5 rounded bg-black/80 border border-zinc-700/80 font-mono text-[8.5px] tracking-wider text-amberled shrink-0">
                     RAW
                 </span>
             </div>
 
-            <!-- Controlli rapidi in alto (target touch comodi per pollice) -->
-            <div class="flex items-center gap-1 shrink-0">
-                <button id="btn-live-date" class="px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold border transition active:scale-95" title="Attiva o togli la data sulla foto">
-                    DATA ON
+            <!-- Finestrella Rullino 35mm sul dorso (solo modalità Orizzontale: stile Contax T2 / Nikon F100) -->
+            <button id="btn-land-film-window" class="land-only flex-col items-stretch gap-1 p-2 rounded-lg film-window-cutout text-left active:scale-95 transition" title="Apri sportello rullino 35mm e cambia pellicola">
+                <div class="flex items-center justify-between gap-1">
+                    <span class="font-mono text-[8px] tracking-widest text-zinc-500">PELLICOLA</span>
+                    <span class="font-mono text-[8px] text-amberled">CAMBIA ▾</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span id="land-film-stripe" class="w-1.5 h-6 rounded-sm shrink-0" style="background:#f59e0b"></span>
+                    <div class="min-w-0">
+                        <div id="land-film-short" class="font-mono text-[10px] font-bold text-zinc-100 truncate">GOLD 200</div>
+                        <div id="land-film-iso" class="font-mono text-[8.5px] text-amberled/90">ISO 200 · '90</div>
+                    </div>
+                </div>
+            </button>
+
+            <!-- Leve e Interruttori Fresati -->
+            <div id="cam-top-switches" class="flex items-center gap-1 shrink-0">
+                <button id="btn-live-date" class="machined-btn px-2 py-1.5 rounded-lg font-mono text-[9.5px] font-bold flex items-center gap-1" title="Timbro data al quarzo LED">
+                    DATA
                 </button>
 
-                <button id="btn-orientation" class="px-2 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-700/90 font-mono text-[10px] font-semibold text-zinc-200 flex items-center gap-1 transition active:scale-95" title="Cambia orientamento Verticale / Orizzontale">
-                    <span id="icon-orientation" class="inline-block w-2.5 h-3.5 border border-amberled transition-all"></span>
-                    <span id="label-orientation">VRT</span>
-                </button>
-
-                <button id="btn-aspect" class="px-2 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-700/90 font-mono text-[10px] font-semibold text-zinc-200 transition active:scale-95" title="Proporzioni scatto">
+                <button id="btn-aspect" class="machined-btn px-2 py-1.5 rounded-lg font-mono text-[9.5px] font-semibold flex items-center" title="Formato fotogramma (4:3, 3:2, 1:1)">
                     3:4
                 </button>
 
-                <button id="btn-grid" class="p-1.5 rounded-lg bg-zinc-900/90 border border-zinc-700/90 text-zinc-400 transition active:scale-95" title="Griglia regola dei terzi">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <button id="btn-orientation" class="machined-btn px-2 py-1.5 rounded-lg font-mono text-[9.5px] font-semibold flex items-center gap-1" title="Orientamento fotogramma Verticale / Orizzontale">
+                    <span id="icon-orientation" class="inline-block w-2 h-3 border border-amberled transition-all"></span>
+                    <span id="label-orientation">VRT</span>
+                </button>
+
+                <button id="btn-grid" class="machined-btn p-1.5 rounded-lg flex items-center justify-center" title="Griglia regola dei terzi">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>
                     </svg>
                 </button>
 
-                <button id="btn-manual-drawer" class="p-1.5 rounded-lg bg-zinc-900/90 border border-zinc-700/90 text-zinc-200 transition active:scale-95" title="Controlli manuali, data al quarzo e importazione">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <button id="btn-manual-drawer" class="machined-btn px-2 py-1.5 rounded-lg font-mono text-[9.5px] font-semibold flex items-center gap-1" title="Controlli manuali sensore, data e importazione">
+                    <svg class="w-3.5 h-3.5 text-amberled" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" d="M4 7h16M4 17h16M9 4v6M15 14v6"/>
                     </svg>
+                    <span class="land-only text-[9px] tracking-wider">SETUP</span>
                 </button>
             </div>
         </header>
 
         <!-- Barra avviso Modalità Demo -->
-        <div id="demo-banner" class="hidden shrink-0 px-3 py-1.5 bg-amber-950/45 border-b border-amber-800/50 flex items-center justify-between gap-2">
+        <div id="demo-banner" class="hidden shrink-0 px-3 py-1.5 bg-amber-950/60 border-b border-amber-800/50 flex items-center justify-between gap-2">
             <span id="demo-bar-text" class="font-mono text-[10px] text-amber-300 truncate">
                 DEMO: Scena 1/3
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btn-cycle-demo" class="px-2 py-1 rounded bg-zinc-900 border border-amber-700/70 font-mono text-[10px] text-amber-200 active:scale-95 transition">
+                <button id="btn-cycle-demo" class="px-2 py-0.5 rounded bg-zinc-900 border border-amber-700/70 font-mono text-[9.5px] text-amber-200 active:scale-95 transition">
                     Scena
                 </button>
-                <button id="btn-retry-cam" class="px-2 py-1 rounded bg-amberled text-black font-mono text-[10px] font-bold active:scale-95 transition">
+                <button id="btn-retry-cam" class="px-2 py-0.5 rounded bg-amberled text-black font-mono text-[9.5px] font-bold active:scale-95 transition">
                     Camera
                 </button>
             </div>
         </div>
 
         <!-- Barra stato Doppia Esposizione -->
-        <div id="double-exp-banner" class="hidden shrink-0 px-3 py-1.5 bg-cyan-950/60 border-b border-cyan-700/60 flex items-center justify-between gap-2">
+        <div id="double-exp-banner" class="hidden shrink-0 px-3 py-1.5 bg-cyan-950/75 border-b border-cyan-700/60 flex items-center justify-between gap-2">
             <span class="font-mono text-[10px] text-cyan-200 truncate">
-                2× ESPOSIZIONE: scatta il 2° fotogramma sovrapposto
+                2× ESPOSIZIONE: scatta il 2° fotogramma
             </span>
-            <button id="btn-cancel-double" class="px-2 py-0.5 rounded bg-zinc-900 border border-cyan-600/80 font-mono text-[10px] text-cyan-200 active:scale-95 transition shrink-0">
+            <button id="btn-cancel-double" class="px-2 py-0.5 rounded bg-zinc-900 border border-cyan-600/80 font-mono text-[9.5px] text-cyan-200 active:scale-95 transition shrink-0">
                 Annulla 1°
             </button>
         </div>
@@ -445,69 +828,69 @@
                     <div class="absolute inset-x-0 top-2/3 h-px bg-white/25"></div>
                 </div>
 
-                <!-- Mirino Punto di Messa a Fuoco (Bokeh live) -->
+                <!-- Punto Messa a Fuoco Telemetro -->
                 <div id="vf-focus-pin" class="hidden pointer-events-none absolute w-12 h-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amberled shadow-[0_0_12px_rgba(245,158,11,0.65)] flex items-center justify-center transition-all duration-150">
                     <div class="w-1.5 h-1.5 rounded-full bg-amberled"></div>
                 </div>
 
-                <!-- HUD Telemetro Analogico (nascondibile con 2×Tap = Mirino Pulito) -->
+                <!-- HUD Telemetro Ottico Leica / Contax (2×Tap = Mirino Pulito) -->
                 <div id="vf-hud-overlay" class="pointer-events-none absolute inset-0">
-                    <!-- Angoli frameline stile telemetro 35mm -->
-                    <div class="absolute top-3 left-3 w-3.5 h-3.5 border-t border-l border-white/35"></div>
-                    <div class="absolute top-3 right-3 w-3.5 h-3.5 border-t border-r border-white/35"></div>
-                    <div class="absolute bottom-3 left-3 w-3.5 h-3.5 border-b border-l border-white/35"></div>
-                    <div class="absolute bottom-3 right-3 w-3.5 h-3.5 border-b border-r border-white/35"></div>
+                    <!-- Cornici luminose telemetro -->
+                    <div class="absolute top-3 left-3 w-4 h-4 border-t-[1.5px] border-l-[1.5px] border-white/40"></div>
+                    <div class="absolute top-3 right-3 w-4 h-4 border-t-[1.5px] border-r-[1.5px] border-white/40"></div>
+                    <div class="absolute bottom-3 left-3 w-4 h-4 border-b-[1.5px] border-l-[1.5px] border-white/40"></div>
+                    <div class="absolute bottom-3 right-3 w-4 h-4 border-b-[1.5px] border-r-[1.5px] border-white/40"></div>
 
-                    <!-- Patch centrale telemetro discreta -->
-                    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 opacity-30">
-                        <div class="absolute left-1/2 top-0 bottom-0 w-px bg-amber-300/80 -translate-x-1/2"></div>
-                        <div class="absolute top-1/2 left-0 right-0 h-px bg-amber-300/80 -translate-y-1/2"></div>
+                    <!-- Patch centrale telemetro a immagine spezzata -->
+                    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 border border-amber-200/20 rounded-full opacity-55">
+                        <div class="absolute left-1/2 top-1 bottom-1 w-px bg-amber-300/60 -translate-x-1/2"></div>
+                        <div class="absolute top-1/2 left-1 right-1 h-px bg-amber-300/60 -translate-y-1/2"></div>
                     </div>
 
                     <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                        <span id="hud-film-label" class="px-1.5 py-0.5 rounded bg-black/75 border border-zinc-700/80 font-mono text-[10px] font-semibold text-amberled">
+                        <span id="hud-film-label" class="px-1.5 py-0.5 rounded bg-black/75 border border-zinc-700/80 font-mono text-[9.5px] font-bold tracking-wide text-amberled">
                             KODAK GOLD '94
                         </span>
-                        <span id="hud-iso-label" class="px-1.5 py-0.5 rounded bg-black/75 border border-zinc-800 font-mono text-[10px] text-zinc-300">
+                        <span id="hud-iso-label" class="px-1.5 py-0.5 rounded bg-black/75 border border-zinc-800 font-mono text-[9.5px] text-zinc-300">
                             ISO 200
                         </span>
                     </div>
 
                     <div class="absolute top-2.5 right-2.5 flex items-center gap-1">
-                        <span id="hud-push-label" class="hidden px-1.5 py-0.5 rounded bg-black/75 border border-amber-600/80 font-mono text-[10px] text-amber-300">
+                        <span id="hud-push-label" class="hidden px-1.5 py-0.5 rounded bg-black/75 border border-amber-600/80 font-mono text-[9.5px] font-bold text-amber-300">
                             +1
                         </span>
-                        <span id="hud-bokeh-label" class="hidden px-1.5 py-0.5 rounded bg-black/75 border border-amber-700/70 font-mono text-[10px] text-amber-300">
+                        <span id="hud-bokeh-label" class="hidden px-1.5 py-0.5 rounded bg-black/75 border border-amber-700/70 font-mono text-[9.5px] text-amber-300">
                             f/2.0
                         </span>
-                        <span id="hud-ev-label" class="px-1.5 py-0.5 rounded bg-black/75 border border-zinc-800 font-mono text-[10px] text-zinc-200">
+                        <span id="hud-ev-label" class="px-1.5 py-0.5 rounded bg-black/75 border border-zinc-800 font-mono text-[9.5px] text-zinc-200">
                             EV 0.0
                         </span>
                     </div>
 
-                    <!-- Esposimetro analogico LED in basso -->
+                    <!-- Esposimetro Ottico LED -->
                     <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
-                        <div class="relative w-36 h-4 px-2 rounded bg-black/70 border border-white/10 flex items-center justify-between font-mono text-[8px] text-zinc-400">
-                            <span>-2</span>
+                        <div class="relative w-40 h-4 px-2 rounded bg-black/75 border border-white/10 flex items-center justify-between font-mono text-[8px] text-zinc-400">
+                            <span>−2</span>
                             <span class="w-px h-1.5 bg-zinc-600"></span>
-                            <span>-1</span>
+                            <span>−1</span>
                             <span class="w-px h-1.5 bg-zinc-600"></span>
-                            <span class="text-zinc-200 font-bold">0</span>
+                            <span class="text-zinc-100 font-bold">0</span>
                             <span class="w-px h-1.5 bg-zinc-600"></span>
                             <span>+1</span>
                             <span class="w-px h-1.5 bg-zinc-600"></span>
                             <span>+2</span>
-                            <div id="vf-ev-meter-needle" class="absolute top-0 bottom-0 w-1 rounded-full bg-amberled shadow-[0_0_6px_#f59e0b] -translate-x-1/2 transition-all duration-75" style="left: 50%;"></div>
+                            <div id="vf-ev-meter-needle" class="absolute top-0 bottom-0 w-1 rounded-full bg-amberled shadow-[0_0_8px_#f59e0b] -translate-x-1/2 transition-all duration-75" style="left: 50%;"></div>
                         </div>
-                        <div id="vf-gesture-hint" class="px-1.5 py-0.5 rounded bg-black/60 font-mono text-[8.5px] text-zinc-400">
+                        <div id="vf-gesture-hint" class="port-only-block px-1.5 py-0.5 rounded bg-black/60 font-mono text-[8.5px] text-zinc-400">
                             ↔ Pellicola • ↕ EV • 2×Tap Pulito
                         </div>
                     </div>
                 </div>
 
-                <!-- Overlay Feedback Gesto -->
+                <!-- Overlay Feedback Gesto / Ghiera -->
                 <div id="vf-swipe-indicator" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <span id="vf-swipe-text" class="px-3.5 py-1.5 rounded-lg bg-black/85 border border-amberled/80 font-mono text-xs font-bold text-amberled shadow-xl tracking-wide">
+                    <span id="vf-swipe-text" class="px-4 py-1.5 rounded-lg bg-black/85 border border-amberled/80 font-mono text-xs font-bold text-amberled shadow-xl tracking-wider">
                         EV +0.0
                     </span>
                 </div>
@@ -516,11 +899,35 @@
                 <div id="shutter-flash" class="pointer-events-none absolute inset-0 opacity-0"></div>
             </div>
 
+            <!-- ================= SPORTELLO RULLINO 35mm (FILM MAGAZINE OVERLAY) ================= -->
+            <div id="film-magazine-drawer" class="hidden absolute inset-2 z-30 rounded-xl panel-oled border border-zinc-700/90 shadow-2xl flex flex-col overflow-hidden">
+                <div class="shrink-0 flex items-center justify-between px-3 py-2 metal-plate border-b border-zinc-800">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amberled"></span>
+                        <span class="font-mono text-[11px] font-bold text-zinc-100 tracking-wider">CARICA RULLINO 35mm</span>
+                    </div>
+                    <button id="btn-close-magazine" class="machined-btn px-2.5 py-1 rounded-lg font-mono text-[10px]">
+                        Chiudi
+                    </button>
+                </div>
+                <div id="mag-era-tabs" class="shrink-0 flex items-center gap-1 px-3 py-2 border-b border-zinc-800/80 bg-black/50 overflow-x-auto no-scrollbar">
+                    <button data-magera="all" class="mag-era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">TUTTE</button>
+                    <button data-magera="70s" class="mag-era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">'70</button>
+                    <button data-magera="80s" class="mag-era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">'80</button>
+                    <button data-magera="90s" class="mag-era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">'90</button>
+                    <button data-magera="bw" class="mag-era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">B&amp;W</button>
+                    <button data-magera="raw" class="mag-era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition">RAW</button>
+                </div>
+                <div id="mag-film-grid" class="scroll-safe-panel flex-1 p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2 content-start">
+                    <!-- Popolato da JS -->
+                </div>
+            </div>
+
             <!-- ================= PANNELLO CONTROLLI MANUALI LIVE (DRAWER TOUCH-SAFE) ================= -->
-            <div id="manual-drawer" data-touch-guard class="hidden absolute inset-x-2 top-2 z-30 rounded-xl panel-oled border border-zinc-700/90 shadow-2xl max-h-[90%] flex flex-col overflow-hidden">
-                <div class="shrink-0 flex items-center justify-between px-3 py-2.5 border-b border-zinc-800 bg-zinc-950/90">
-                    <span class="font-mono text-xs font-bold text-amberled tracking-wider">CONTROLLI MANUALI</span>
-                    <button id="btn-close-drawer" class="px-2.5 py-1 rounded-lg bg-zinc-800 font-mono text-[10px] text-zinc-200 active:scale-95">
+            <div id="manual-drawer" data-touch-guard class="hidden absolute inset-2 z-30 rounded-xl panel-oled border border-zinc-700/90 shadow-2xl flex flex-col overflow-hidden">
+                <div class="shrink-0 flex items-center justify-between px-3 py-2 metal-plate border-b border-zinc-800">
+                    <span class="font-mono text-[11px] font-bold text-amberled tracking-wider">SETUP CORPO MACCHINA</span>
+                    <button id="btn-close-drawer" class="machined-btn px-2.5 py-1 rounded-lg font-mono text-[10px]">
                         Chiudi
                     </button>
                 </div>
@@ -530,9 +937,8 @@
                 </div>
 
                 <div class="scroll-safe-panel flex-1 p-3 space-y-2.5">
-                    <!-- Selezione Orientamento -->
                     <div class="space-y-1">
-                        <span class="block font-mono text-[10px] text-zinc-400">ORIENTAMENTO SCATTO</span>
+                        <span class="block font-mono text-[10px] text-zinc-400">ORIENTAMENTO FOTOGRAMMA</span>
                         <div class="grid grid-cols-2 gap-1.5">
                             <button id="btn-orient-portrait" class="py-2 rounded-lg font-mono text-[10px] font-semibold border transition active:scale-95">
                                 Verticale
@@ -543,9 +949,8 @@
                         </div>
                     </div>
 
-                    <!-- Sviluppo Chimico Push / Pull live -->
                     <div class="space-y-1">
-                        <span class="block font-mono text-[10px] text-zinc-400">SVILUPPO PUSH / PULL (TIRAGGIO ISO)</span>
+                        <span class="block font-mono text-[10px] text-zinc-400">TIRAGGIO ISO (PUSH / PULL)</span>
                         <div class="grid grid-cols-4 gap-1">
                             <button data-livepush="-1" class="live-push-btn py-2 rounded-lg font-mono text-[10px] font-bold border transition">-1</button>
                             <button data-livepush="0" class="live-push-btn py-2 rounded-lg font-mono text-[10px] font-bold border transition">STD</button>
@@ -554,7 +959,6 @@
                         </div>
                     </div>
 
-                    <!-- Esposizione EV (Touch-Safe) -->
                     <div class="range-row space-y-1" data-reset-value="0">
                         <div class="flex justify-between items-center font-mono text-[10px]">
                             <span class="text-zinc-300">ESPOSIZIONE (EV)</span>
@@ -563,16 +967,14 @@
                         <input id="slider-live-ev" type="range" min="-15" max="15" step="1" value="0" class="w-full analog-slider">
                     </div>
 
-                    <!-- Grana Pellicola (Touch-Safe) -->
-                    <div class="range-row space-y-1" data-reset-value="35">
+                    <div class="range-row space-y-1" data-reset-value="36">
                         <div class="flex justify-between items-center font-mono text-[10px]">
                             <span class="text-zinc-300">GRANA PELLICOLA</span>
-                            <span id="val-live-grain" class="text-amberled font-bold px-1.5 py-0.5 rounded bg-black/50">35%</span>
+                            <span id="val-live-grain" class="text-amberled font-bold px-1.5 py-0.5 rounded bg-black/50">36%</span>
                         </div>
-                        <input id="slider-live-grain" type="range" min="0" max="100" step="5" value="35" class="w-full analog-slider">
+                        <input id="slider-live-grain" type="range" min="0" max="100" step="5" value="36" class="w-full analog-slider">
                     </div>
 
-                    <!-- Light Leak (Touch-Safe) -->
                     <div class="range-row space-y-1" data-reset-value="10">
                         <div class="flex justify-between items-center font-mono text-[10px]">
                             <span class="text-zinc-300">LIGHT LEAK (INFILTRAZIONE)</span>
@@ -581,7 +983,6 @@
                         <input id="slider-live-leak" type="range" min="0" max="100" step="5" value="10" class="w-full analog-slider">
                     </div>
 
-                    <!-- Bokeh Lente Live (Touch-Safe) -->
                     <div class="range-row space-y-1" data-reset-value="0">
                         <div class="flex justify-between items-center font-mono text-[10px]">
                             <span class="text-zinc-300">BOKEH LENTE LIVE</span>
@@ -590,42 +991,40 @@
                         <input id="slider-live-bokeh" type="range" min="0" max="100" step="5" value="0" class="w-full analog-slider">
                     </div>
 
-                    <!-- Timbro Data al Quarzo Default -->
                     <div class="space-y-1.5 pt-2 border-t border-zinc-800">
                         <span class="block font-mono text-[10px] text-zinc-400">TIMBRO DATA AL QUARZO (DEFAULT)</span>
                         <div class="grid grid-cols-2 gap-1.5">
-                            <button id="btn-live-date-year" class="py-2 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
+                            <button id="btn-live-date-year" class="machined-btn py-2 rounded-lg font-mono text-[10px]">
                                 Anno: Pellicola
                             </button>
-                            <button id="btn-live-date-order" class="py-2 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
+                            <button id="btn-live-date-order" class="machined-btn py-2 rounded-lg font-mono text-[10px]">
                                 Ordine: 'AA MM GG
                             </button>
                         </div>
                     </div>
 
-                    <!-- Preferenze Ergonomia -->
                     <div class="pt-2 border-t border-zinc-800 space-y-2">
                         <div class="grid grid-cols-2 gap-1.5">
-                            <button id="btn-toggle-haptics" class="py-2 px-2.5 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-between font-mono text-[10px] active:scale-95 transition">
+                            <button id="btn-toggle-haptics" class="machined-btn py-2 px-2.5 rounded-lg flex items-center justify-between font-mono text-[10px]">
                                 <span class="text-zinc-300">APTICO</span>
                                 <span id="badge-haptics" class="px-1.5 py-0.5 rounded bg-amberled text-black font-bold">ON</span>
                             </button>
-                            <button id="btn-toggle-clean-hud" class="py-2 px-2.5 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-between font-mono text-[10px] active:scale-95 transition">
+                            <button id="btn-toggle-clean-hud" class="machined-btn py-2 px-2.5 rounded-lg flex items-center justify-between font-mono text-[10px]">
                                 <span class="text-zinc-300">HUD PULITO</span>
                                 <span id="badge-clean-hud" class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold">OFF</span>
                             </button>
                         </div>
 
-                        <button id="btn-toggle-autosave" class="w-full py-2 px-3 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-between font-mono text-[10px] active:scale-[0.99] transition">
+                        <button id="btn-toggle-autosave" class="machined-btn w-full py-2 px-3 rounded-lg flex items-center justify-between font-mono text-[10px]">
                             <span class="text-zinc-300">AUTO-SALVA JPG SUL TELEFONO</span>
                             <span id="badge-autosave" class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-bold">OFF</span>
                         </button>
 
                         <div class="grid grid-cols-2 gap-1.5">
-                            <button id="btn-import-photo" class="py-2.5 rounded-lg bg-zinc-800 border border-zinc-600 font-mono text-[10px] font-semibold text-zinc-100 active:scale-95 transition">
+                            <button id="btn-import-photo" class="machined-btn py-2.5 rounded-lg font-mono text-[10px] font-semibold text-zinc-100">
                                 Importa in Mirino
                             </button>
-                            <button id="btn-reset-live" class="py-2.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-300 active:scale-95 transition">
+                            <button id="btn-reset-live" class="machined-btn py-2.5 rounded-lg font-mono text-[10px] text-zinc-300">
                                 Reset Manuale
                             </button>
                         </div>
@@ -634,11 +1033,11 @@
             </div>
         </main>
 
-        <!-- ================= SELETTORE PELLICOLE & OTTURATORE MECCANICO ================= -->
-        <footer class="shrink-0 z-20 analog-chassis border-t border-zinc-800/90 pt-2 safe-pb safe-px space-y-2">
+        <!-- ================= PLANCIA INFERIORE (Verticale) / IMPUGNATURA DESTRA VULCANITE (Orizzontale) ================= -->
+        <footer id="cam-control-deck" class="shrink-0 z-20 vulcanite-body border-t border-zinc-800/90 pt-2 safe-pb safe-px space-y-2">
 
-            <!-- Filtri per Decennio + Doppia Esposizione + Contatore Meccanico 36 EXP -->
-            <div class="flex items-center justify-between gap-1.5">
+            <!-- VERTICALE: Filtri Decennio + 2× + Contatore Meccanico 00/36 -->
+            <div class="port-only items-center justify-between gap-1.5">
                 <div id="era-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
                     <button data-era="all" class="era-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold transition">TUTTE</button>
                     <button data-era="70s" class="era-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold transition">'70</button>
@@ -648,7 +1047,7 @@
                     <button data-era="raw" class="era-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold transition">RAW</button>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="btn-double-exp" class="px-2 py-1 rounded-md font-mono text-[10px] font-bold border transition active:scale-95" title="Attiva Doppia Esposizione su pellicola">
+                    <button id="btn-double-exp" class="machined-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold" title="Attiva Doppia Esposizione su pellicola">
                         2× OFF
                     </button>
                     <span id="counter-exposures" class="frame-counter-window px-2 py-0.5 rounded font-mono text-[10px] font-bold text-amberled tracking-wider">
@@ -657,20 +1056,52 @@
                 </div>
             </div>
 
-            <!-- Guida rapida della pellicola selezionata -->
-            <p id="live-film-hint" class="font-mono text-[10px] text-zinc-400 truncate px-0.5">
+            <!-- VERTICALE: Descrizione pellicola + Carosello Rullini 35mm -->
+            <p id="live-film-hint" class="port-only-block font-mono text-[9.5px] text-zinc-400 truncate px-0.5">
                 Sole caldo, tramonti dorati e colori estivi nostalgici anni '90.
             </p>
-
-            <!-- Rullino Selettore Pellicole 35mm -->
-            <div id="live-film-strip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" style="touch-action: pan-x;">
+            <div id="live-film-strip" class="port-only items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" style="touch-action: pan-x;">
                 <!-- Popolato da JS -->
             </div>
 
-            <!-- Barra Otturatore Principale -->
-            <div class="flex items-center justify-between px-4 pt-1">
-                <!-- Pulsante Rullino Locale (Camera Oscura) -->
-                <button id="btn-open-roll" class="relative w-12 h-12 rounded-none bg-zinc-950 border border-zinc-700 overflow-hidden flex items-center justify-center active:scale-95 transition" title="Apri Rullino Locale, Provino e Camera Oscura">
+            <!-- ORIZZONTALE: Hardware Impugnatura Destra (Contatore + Push + 2× + Ghiera Zigrinata Verticale) -->
+            <div class="land-only flex-col gap-1.5 flex-1 min-h-0">
+                <!-- Contatore Meccanico 00/36 + Push rapido + 2× -->
+                <div class="flex items-center justify-between gap-1">
+                    <span id="land-counter-exposures" class="frame-counter-window px-2 py-1 rounded font-mono text-[10px] font-bold text-amberled tracking-wider">
+                        00/36
+                    </span>
+                    <div class="flex items-center gap-1">
+                        <button id="btn-land-push" class="machined-btn px-1.5 py-1 rounded font-mono text-[9px] font-bold" title="Cicla tiraggio chimico Push/Pull">
+                            STD
+                        </button>
+                        <button id="btn-land-double" class="machined-btn px-1.5 py-1 rounded font-mono text-[9px] font-bold" title="Doppia esposizione">
+                            2×
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selettore Funzione Ghiera Verticale (EV | FILM | f/) -->
+                <div class="grid grid-cols-3 gap-1">
+                    <button data-wheelmode="ev" class="wheel-mode-btn py-1 rounded font-mono text-[9px] font-bold border transition">EV</button>
+                    <button data-wheelmode="film" class="wheel-mode-btn py-1 rounded font-mono text-[9px] font-bold border transition">FILM</button>
+                    <button data-wheelmode="bokeh" class="wheel-mode-btn py-1 rounded font-mono text-[9px] font-bold border transition">f/</button>
+                </div>
+
+                <!-- Ghiera Zigrinata Verticale in Metallo (Feedback Aptico ad ogni scatto) -->
+                <div id="land-thumbwheel" class="thumbwheel-vertical flex-1 flex items-center justify-center">
+                    <div id="land-wheel-ridges" class="thumbwheel-ridges"></div>
+                    <div class="thumbwheel-vignette"></div>
+                    <div class="thumbwheel-center-line"></div>
+                    <div class="relative z-10 px-2 py-0.5 rounded bg-black/80 border border-amberled/50 font-mono text-[10px] font-bold text-amberled shadow-md pointer-events-none text-center max-w-[92%] truncate">
+                        <span id="land-wheel-readout">EV 0.0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CLUSTER OTTURATORE MECCANICO + RULLINO + CAMBIO LENTE (Adattivo Verticale & Orizzontale) -->
+            <div id="cam-shutter-cluster" class="flex items-center justify-between px-4 pt-1">
+                <button id="btn-open-roll" class="relative w-12 h-12 rounded-none bg-zinc-950 border border-zinc-600/90 shadow-inner overflow-hidden flex items-center justify-center active:scale-95 transition" title="Apri Rullino 35mm, Provino e Camera Oscura">
                     <img id="roll-thumb-img" src="" alt="Rullino" class="hidden w-full h-full object-cover rounded-none">
                     <div id="roll-thumb-empty" class="flex flex-col items-center justify-center text-zinc-500">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -683,14 +1114,13 @@
                 </button>
 
                 <!-- Pulsante Otturatore Meccanico SLR -->
-                <button id="btn-shutter" class="shutter-btn-outer w-[70px] h-[70px] rounded-full p-1.5 flex items-center justify-center active:scale-95 transition" title="Scatta foto RAW + Pellicola">
-                    <span class="shutter-btn-inner w-full h-full rounded-full border-2 border-zinc-900 flex items-center justify-center">
-                        <span id="shutter-dot" class="w-4 h-4 rounded-full bg-shutterred/90 shadow-inner transition-colors"></span>
+                <button id="btn-shutter" class="shutter-btn-outer w-[70px] h-[70px] rounded-full p-[6px] flex items-center justify-center" title="Scatta foto RAW + Pellicola">
+                    <span class="shutter-btn-inner w-full h-full rounded-full border border-zinc-900 flex items-center justify-center">
+                        <span id="shutter-dot" class="shutter-release-core w-4 h-4 rounded-full transition-all"></span>
                     </span>
                 </button>
 
-                <!-- Pulsante Cambio Fotocamera / Scena -->
-                <button id="btn-switch-cam" class="w-12 h-12 rounded-full bg-zinc-900/90 border border-zinc-700 text-zinc-200 flex items-center justify-center active:scale-95 transition" title="Cambia fotocamera anteriore/posteriore">
+                <button id="btn-switch-cam" class="machined-btn w-12 h-12 rounded-full flex items-center justify-center" title="Cambia fotocamera anteriore/posteriore">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h3l2-2h6l2 2h3v11a2 2 0 01-2 2H6a2 2 0 01-2-2V7z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 13a2.5 2.5 0 014.3-1.7M14.5 13a2.5 2.5 0 01-4.3 1.7"/>
@@ -704,43 +1134,41 @@
             <div class="w-full max-w-[520px] h-[100dvh] bg-black border-x border-zinc-900 flex flex-col overflow-hidden">
 
                 <!-- Header Griglia Rullino / Provino -->
-                <div id="roll-grid-header" class="shrink-0 safe-pt safe-px pb-2.5 analog-chassis border-b border-zinc-800 flex items-center justify-between gap-2">
+                <div id="roll-grid-header" class="shrink-0 safe-pt safe-px pb-2.5 metal-plate border-b border-zinc-800 flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                        <h2 class="font-mono text-xs font-bold text-zinc-100 tracking-wider truncate">RULLINO 35mm</h2>
+                        <h2 class="font-mono text-xs font-bold text-zinc-100 tracking-[0.14em] truncate">RULLINO 35mm</h2>
                         <p id="roll-subtitle" class="font-mono text-[10px] text-zinc-400 truncate">0 negativi RAW</p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <!-- Importa direttamente da Galleria Pixel 8 Pro in Camera Oscura -->
-                        <button id="btn-roll-import" class="px-2 py-1.5 rounded-lg bg-amberled/15 border border-amberled/60 font-mono text-[10px] font-bold text-amberled active:scale-95 transition" title="Importa una foto dalla Galleria del telefono in Camera Oscura">
+                        <button id="btn-roll-import" class="px-2.5 py-1.5 rounded-lg bg-amberled/15 border border-amberled/70 font-mono text-[10px] font-bold text-amberled active:scale-95 transition" title="Importa una foto dalla Galleria del telefono in Camera Oscura">
                             + Foto
                         </button>
-                        <div class="flex rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
+                        <div class="flex rounded-lg overflow-hidden border border-zinc-700 bg-zinc-950">
                             <button id="btn-roll-mode-grid" class="px-2 py-1.5 font-mono text-[10px] font-bold transition">Griglia</button>
                             <button id="btn-roll-mode-contact" class="px-2 py-1.5 font-mono text-[10px] font-bold transition">Provino</button>
                         </div>
-                        <button id="btn-close-roll" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 active:scale-95 transition">
+                        <button id="btn-close-roll" class="machined-btn px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-semibold">
                             Mirino
                         </button>
                     </div>
                 </div>
 
                 <!-- Vista Griglia / Provino Rullino -->
-                <div id="roll-grid-view" class="scroll-safe-panel flex-1 min-h-0 p-3 safe-pb space-y-3">
+                <div id="roll-grid-view" class="scroll-safe-panel flex-1 min-h-0 p-3 safe-pb space-y-3 vulcanite-body">
                     <div id="roll-empty-state" class="h-full flex flex-col items-center justify-center text-center px-6 space-y-3">
-                        <div class="w-14 h-14 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-amberled/70">
+                        <div class="w-14 h-14 rounded-full bg-zinc-900 border border-zinc-700/80 flex items-center justify-center text-amberled/80">
                             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
                                 <rect x="3" y="4" width="18" height="16" rx="2"/>
                                 <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>
                             </svg>
                         </div>
-                        <p class="font-mono text-xs text-zinc-200 font-bold">Il rullino locale è vuoto</p>
-                        <p class="text-xs text-zinc-500 max-w-xs">Scatta con l'otturatore oppure importa una foto scattata col tuo Pixel per svilupparla in Camera Oscura.</p>
+                        <p class="font-mono text-xs text-zinc-200 font-bold tracking-wide">IL RULLINO È VUOTO</p>
+                        <p class="text-xs text-zinc-400 max-w-xs">Scatta con l'otturatore meccanico oppure importa una foto dal tuo Pixel per svilupparla in Camera Oscura.</p>
                         <button id="btn-empty-import" class="mt-1 px-4 py-2.5 rounded-xl bg-amberled text-black font-mono text-[11px] font-bold active:scale-95 transition">
                             + Importa dalla Galleria
                         </button>
                     </div>
 
-                    <!-- Barra Esporta Provino -->
                     <div id="contact-sheet-bar" class="hidden flex items-center justify-between bg-zinc-950 border border-zinc-800 px-3 py-2">
                         <span class="font-mono text-[10px] text-amberled font-bold">PROVINO A CONTATTO 35mm</span>
                         <button id="btn-export-contact" class="px-2.5 py-1 rounded bg-amberled text-black font-mono text-[10px] font-bold active:scale-95 transition">
@@ -748,10 +1176,8 @@
                         </button>
                     </div>
 
-                    <!-- Griglia standard -->
-                    <div id="roll-grid-list" class="grid grid-cols-2 gap-2.5"></div>
+                    <div id="roll-grid-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
 
-                    <!-- Vista Provino a Contatto da laboratorio -->
                     <div id="roll-contact-list" class="hidden bg-black border border-zinc-800 p-2 space-y-2">
                         <div class="h-2.5 contact-sprockets w-full opacity-90"></div>
                         <div class="flex items-center justify-between px-1 font-mono text-[9px] text-amberled/85">
@@ -763,295 +1189,322 @@
                     </div>
                 </div>
 
-                <!-- ================= CAMERA OSCURA (OTTIMIZZATA PIXEL 8 PRO) ================= -->
+                <!-- ================= CAMERA OSCURA COERENTE (VERTICALE & ORIZZONTALE SIDE-BY-SIDE) ================= -->
                 <div id="roll-detail-view" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden bg-black">
 
-                    <!-- Barra Superiore Camera Oscura -->
-                    <div id="dk-header" class="shrink-0 safe-pt safe-px pb-2 analog-chassis border-b border-zinc-800/90 flex items-center justify-between gap-1">
-                        <button id="btn-back-to-grid" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 active:scale-95 transition shrink-0">
-                            ← Rullino
-                        </button>
-
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button id="btn-detail-date" class="px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold border active:scale-95 transition">
-                                DATA
-                            </button>
-                            <button id="btn-toggle-split" class="px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 active:scale-95 transition" title="Confronto a tendina RAW / Sviluppata">
-                                Split
-                            </button>
-                            <button id="btn-compare-raw" class="px-2 py-1.5 rounded-lg bg-zinc-800 border border-zinc-600 font-mono text-[10px] font-semibold text-zinc-100 active:scale-95 transition" title="Tieni premuto per confrontare il negativo RAW">
-                                RAW
-                            </button>
-                            <button id="btn-toggle-fullscreen" class="px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 flex items-center gap-1 active:scale-95 transition" title="Mostra o riduci la foto a tutto schermo">
-                                <svg id="icon-fs-expand" class="w-3.5 h-3.5 text-amberled" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
-                                </svg>
-                                <svg id="icon-fs-collapse" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
-                                </svg>
-                                <span id="label-fs-toggle" class="hidden min-[380px]:inline">Intero</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Anteprima Foto Sviluppata (ampio stage OLED nero puro) -->
-                    <div id="detail-preview-stage" class="relative flex-1 min-h-[200px] bg-black flex items-center justify-center p-2.5 overflow-hidden transition-all">
-                        <div id="detail-photo-wrapper" class="relative inline-flex max-w-full max-h-full items-center justify-center">
-                            <img id="detail-preview-img" src="" alt="Anteprima Camera Oscura" class="block max-w-full max-h-[46dvh] object-contain rounded-none shadow-[0_0_0_1px_rgba(255,255,255,0.12)] cursor-crosshair">
-
-                            <!-- Strato RAW sovrapposto per Split Slider -->
-                            <img id="detail-split-raw-img" src="" alt="Confronto RAW" class="hidden pointer-events-none absolute inset-0 w-full h-full object-contain rounded-none">
-
-                            <!-- Tendina trascinabile Split Slider -->
-                            <div id="detail-split-handle" class="hidden absolute inset-y-0 w-10 -translate-x-1/2 flex items-center justify-center cursor-ew-resize z-20" style="left: 50%; touch-action: none;">
-                                <div class="h-full w-[2px] bg-amberled shadow-[0_0_8px_rgba(0,0,0,0.9)]"></div>
-                                <div class="absolute w-8 h-8 rounded-full bg-amberled text-black border-2 border-black shadow-lg flex items-center justify-center font-mono text-[11px] font-bold">
-                                    ↔
-                                </div>
+                    <!-- COLONNA SINISTRA (Orizzontale) / PARTE SUPERIORE (Verticale): Barra + Stage Foto -->
+                    <div id="dk-left-stage-col" class="flex-1 min-h-0 flex flex-col overflow-hidden bg-black">
+                        <!-- Barra Superiore Camera Oscura -->
+                        <div id="dk-header" class="shrink-0 safe-pt safe-px pb-2 metal-plate border-b border-zinc-800/90 flex items-center justify-between gap-1">
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button id="btn-back-to-grid" class="machined-btn px-2.5 py-1.5 rounded-lg font-mono text-[10px] font-semibold">
+                                    ← Rullino
+                                </button>
+                                <button id="btn-dk-undo" class="machined-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-bold opacity-40" title="Annulla ultima modifica" disabled>
+                                    ↩
+                                </button>
                             </div>
 
-                            <!-- Punto di fuoco Bokeh in Camera Oscura -->
-                            <div id="detail-focus-pin" class="hidden pointer-events-none absolute w-12 h-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amberled shadow-[0_0_12px_rgba(245,158,11,0.65)] flex items-center justify-center">
-                                <div class="w-1.5 h-1.5 rounded-full bg-amberled"></div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button id="btn-detail-date" class="machined-btn px-2 py-1.5 rounded-lg font-mono text-[9.5px] font-bold">
+                                    DATA
+                                </button>
+                                <button id="btn-toggle-split" class="machined-btn px-2 py-1.5 rounded-lg font-mono text-[9.5px] font-semibold" title="Confronto a tendina RAW / Sviluppata">
+                                    Split
+                                </button>
+                                <button id="btn-compare-raw" class="machined-btn px-2 py-1.5 rounded-lg font-mono text-[9.5px] font-semibold" title="Tieni premuto per confrontare il negativo RAW">
+                                    RAW
+                                </button>
+                                <button id="btn-toggle-fullscreen" class="machined-btn px-2 py-1.5 rounded-lg font-mono text-[9.5px] font-semibold flex items-center gap-1" title="Mostra o riduci la foto a tutto schermo">
+                                    <svg id="icon-fs-expand" class="w-3.5 h-3.5 text-amberled" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+                                    </svg>
+                                    <svg id="icon-fs-collapse" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
+                                    </svg>
+                                    <span id="label-fs-toggle" class="hidden min-[400px]:inline">Intero</span>
+                                </button>
                             </div>
                         </div>
 
-                        <!-- Badge Stato Elaborazione / RAW -->
-                        <div id="detail-status-badge" class="pointer-events-none absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/80 border border-zinc-700/80 font-mono text-[10px] text-amberled">
-                            KODAK GOLD '94
-                        </div>
+                        <!-- Anteprima Foto Sviluppata (OLED nero puro + Densitometro) -->
+                        <div id="detail-preview-stage" class="relative flex-1 min-h-[190px] bg-black flex items-center justify-center p-2.5 overflow-hidden transition-all">
+                            <div id="detail-photo-wrapper" class="relative inline-flex max-w-full max-h-full items-center justify-center">
+                                <img id="detail-preview-img" src="" alt="Anteprima Camera Oscura" class="block max-w-full max-h-[46dvh] object-contain rounded-none shadow-[0_0_0_1px_rgba(255,255,255,0.12)] cursor-crosshair">
 
-                        <!-- Indicatore HUD Live durante regolazione ghiera -->
-                        <div id="dk-live-hud" class="hidden pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/85 border border-amberled/70 font-mono text-[11px] font-bold text-amberled shadow-xl whitespace-nowrap">
-                            EV +0.0
-                        </div>
+                                <img id="detail-split-raw-img" src="" alt="Confronto RAW" class="hidden pointer-events-none absolute inset-0 w-full h-full object-contain rounded-none">
 
-                        <!-- Etichette Split -->
-                        <div id="detail-split-labels" class="hidden pointer-events-none absolute bottom-2.5 inset-x-2.5 flex justify-between font-mono text-[9px] font-bold">
-                            <span class="px-1.5 py-0.5 bg-black/85 border border-zinc-700 text-zinc-200">RAW</span>
-                            <span class="px-1.5 py-0.5 bg-black/85 border border-amberled/70 text-amberled">SVILUPPATA</span>
+                                <div id="detail-split-handle" class="hidden absolute inset-y-0 w-10 -translate-x-1/2 flex items-center justify-center cursor-ew-resize z-20" style="left: 50%; touch-action: none;">
+                                    <div class="h-full w-[2px] bg-amberled shadow-[0_0_8px_rgba(0,0,0,0.9)]"></div>
+                                    <div class="absolute w-8 h-8 rounded-full bg-amberled text-black border-2 border-black shadow-lg flex items-center justify-center font-mono text-[11px] font-bold">
+                                        ↔
+                                    </div>
+                                </div>
+
+                                <div id="detail-focus-pin" class="hidden pointer-events-none absolute w-12 h-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amberled shadow-[0_0_12px_rgba(245,158,11,0.65)] flex items-center justify-center">
+                                    <div class="w-1.5 h-1.5 rounded-full bg-amberled"></div>
+                                </div>
+                            </div>
+
+                            <!-- Badge Pellicola / Stato -->
+                            <div id="detail-status-badge" class="pointer-events-none absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/80 border border-zinc-700/80 font-mono text-[9.5px] font-bold tracking-wide text-amberled">
+                                KODAK GOLD '94
+                            </div>
+
+                            <!-- Mini Istogramma Densitometro Live -->
+                            <canvas id="dk-histogram-canvas" width="76" height="28" class="pointer-events-none absolute top-2.5 right-2.5 rounded bg-black/75 border border-white/10 opacity-85"></canvas>
+
+                            <!-- Indicatore HUD Live durante regolazione -->
+                            <div id="dk-live-hud" class="hidden pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-black/90 border border-amberled/80 font-mono text-[11px] font-bold text-amberled shadow-xl whitespace-nowrap">
+                                EV +0.0
+                            </div>
+
+                            <!-- Etichette Split -->
+                            <div id="detail-split-labels" class="hidden pointer-events-none absolute bottom-2.5 inset-x-2.5 flex justify-between font-mono text-[9px] font-bold">
+                                <span class="px-1.5 py-0.5 bg-black/85 border border-zinc-700 text-zinc-200">RAW</span>
+                                <span class="px-1.5 py-0.5 bg-black/85 border border-amberled/70 text-amberled">SVILUPPATA</span>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Schede Strumenti Camera Oscura (4 Categorie Smartphone-First) -->
-                    <div id="dk-tools-panel" class="shrink-0 analog-chassis border-t border-zinc-800 flex flex-col max-h-[42dvh]">
-                        <!-- Tab Selettori -->
-                        <div class="shrink-0 grid grid-cols-4 border-b border-zinc-800 bg-black/60">
-                            <button data-dktab="film" class="dk-tab-btn py-2.5 font-mono text-[10px] font-bold border-b-2 transition">
-                                Pellicola
-                            </button>
-                            <button data-dktab="develop" class="dk-tab-btn py-2.5 font-mono text-[10px] font-bold border-b-2 transition">
-                                Sviluppo
-                            </button>
-                            <button data-dktab="bokeh" class="dk-tab-btn py-2.5 font-mono text-[10px] font-bold border-b-2 transition">
-                                Ottica
-                            </button>
-                            <button data-dktab="print" class="dk-tab-btn py-2.5 font-mono text-[10px] font-bold border-b-2 transition">
-                                Stampa
-                            </button>
-                        </div>
+                    <!-- COLONNA DESTRA (Orizzontale) / PARTE INFERIORE (Verticale): Plancia Editing + Azioni -->
+                    <div id="dk-right-controls-col" class="shrink-0 flex flex-col analog-chassis border-t border-zinc-800/90">
+                        <!-- Schede Strumenti Camera Oscura -->
+                        <div id="dk-tools-panel" class="shrink-0 flex flex-col max-h-[42dvh]">
+                            <!-- 4 Tab Selettori Coerenti -->
+                            <div class="shrink-0 grid grid-cols-4 border-b border-zinc-800 metal-plate">
+                                <button data-dktab="film" class="dk-tab-btn py-2.5 font-mono text-[10px] font-bold border-b-2 transition">
+                                    Pellicola
+                                </button>
+                                <button data-dktab="develop" class="dk-tab-btn py-2.5 font-mono text-[10px] font-bold border-b-2 transition">
+                                    Sviluppo
+                                </button>
+                                <button data-dktab="bokeh" class="dk-tab-btn py-2.5 font-mono text-[10px] font-bold border-b-2 transition">
+                                    Ottica
+                                </button>
+                                <button data-dktab="print" class="dk-tab-btn py-2.5 font-mono text-[10px] font-bold border-b-2 transition">
+                                    Stampa
+                                </button>
+                            </div>
 
-                        <!-- Contenuto Schede Scorrevole (100% Touch-Safe) -->
-                        <div id="dk-tools-scroll" data-touch-guard class="scroll-safe-panel flex-1 p-3 space-y-3">
+                            <!-- Contenuto Schede Scorrevole (100% Touch-Safe) -->
+                            <div id="dk-tools-scroll" data-touch-guard class="scroll-safe-panel flex-1 p-3 space-y-2.5">
 
-                            <!-- TAB 1: PELLICOLE 35mm, AZIONI RAPIDE & RICETTE -->
-                            <div id="dktab-film" class="space-y-3">
-                                <div class="grid grid-cols-3 gap-1.5">
-                                    <button id="btn-dk-surprise" class="py-2 px-2 rounded-lg bg-zinc-900 border border-amber-700/70 font-mono text-[10px] font-bold text-amber-300 active:scale-95 transition">
-                                        ✦ Sorpresa
-                                    </button>
-                                    <button id="btn-dk-copy-style" class="py-2 px-2 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95 transition">
-                                        Copia Stile
-                                    </button>
-                                    <button id="btn-dk-paste-style" class="py-2 px-2 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-500 active:scale-95 transition" disabled>
-                                        Incolla
-                                    </button>
-                                </div>
-
-                                <p id="dk-film-hint" class="font-mono text-[10px] text-amber-300/90 bg-amber-950/25 border border-amber-900/50 rounded-lg px-2.5 py-1.5 leading-snug">
-                                    Sole caldo, tramonti dorati e colori nostalgici anni '90.
-                                </p>
-
-                                <div id="dk-film-grid" class="grid grid-cols-2 gap-1.5">
-                                    <!-- Popolato via JS come rullini 35mm -->
-                                </div>
-
-                                <!-- Le Mie Ricette Analogiche Salvate -->
-                                <div class="pt-2 border-t border-zinc-800/80 space-y-2">
-                                    <span class="block font-mono text-[10px] text-zinc-400">LE MIE RICETTE (PRESET PERSONALI)</span>
-                                    <div class="flex gap-1.5">
-                                        <input id="input-recipe-name" type="text" maxlength="22" placeholder="Es. Portra Tramonto..." class="flex-1 min-w-0 px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-[10px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amberled">
-                                        <button id="btn-save-recipe" class="px-3.5 py-2 rounded-lg bg-amberled text-black font-mono text-[10px] font-bold active:scale-95 transition shrink-0">
-                                            Salva
+                                <!-- TAB 1: PELLICOLE 35mm, FILTRI EPOCA, AZIONI RAPIDE & RICETTE -->
+                                <div id="dktab-film" class="space-y-2.5">
+                                    <!-- Azioni Rapide -->
+                                    <div class="grid grid-cols-4 gap-1.5">
+                                        <button id="btn-dk-surprise" class="machined-btn py-1.5 px-1 rounded-lg font-mono text-[9.5px] font-bold text-amber-300 border-amber-700/60">
+                                            ✦ Casuale
+                                        </button>
+                                        <button id="btn-dk-copy-style" class="machined-btn py-1.5 px-1 rounded-lg font-mono text-[9.5px]">
+                                            Copia
+                                        </button>
+                                        <button id="btn-dk-paste-style" class="machined-btn py-1.5 px-1 rounded-lg font-mono text-[9.5px] opacity-40" disabled>
+                                            Incolla
+                                        </button>
+                                        <button id="btn-dk-reset-all" class="machined-btn py-1.5 px-1 rounded-lg font-mono text-[9.5px] text-zinc-300" title="Ripristina i parametri originali della pellicola">
+                                            Reset
                                         </button>
                                     </div>
-                                    <div id="dk-recipes-list" class="flex flex-wrap gap-1.5"></div>
-                                </div>
-                            </div>
 
-                            <!-- TAB 2: SVILUPPO CHIMICO (STRISCIA STRUMENTI + GHIERA ANALOGICA VERNIER — ZERO TOCCHI ACCIDENTALI) -->
-                            <div id="dktab-develop" class="hidden space-y-2.5">
-                                <!-- Push / Pull chimico -->
-                                <div class="space-y-1">
-                                    <div class="flex justify-between font-mono text-[10px]">
-                                        <span class="text-zinc-400">TIRAGGIO CHIMICO (PUSH / PULL)</span>
-                                        <span id="dk-val-push" class="text-amberled font-bold">STD (0)</span>
+                                    <!-- Filtro rapido decennio in Camera Oscura -->
+                                    <div id="dk-era-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                                        <button data-dkera="all" class="dk-era-btn px-2 py-1 rounded-md font-mono text-[9.5px] font-bold transition">TUTTE</button>
+                                        <button data-dkera="70s" class="dk-era-btn px-2 py-1 rounded-md font-mono text-[9.5px] font-bold transition">'70</button>
+                                        <button data-dkera="80s" class="dk-era-btn px-2 py-1 rounded-md font-mono text-[9.5px] font-bold transition">'80</button>
+                                        <button data-dkera="90s" class="dk-era-btn px-2 py-1 rounded-md font-mono text-[9.5px] font-bold transition">'90</button>
+                                        <button data-dkera="bw" class="dk-era-btn px-2 py-1 rounded-md font-mono text-[9.5px] font-bold transition">B&amp;W</button>
+                                        <button data-dkera="raw" class="dk-era-btn px-2 py-1 rounded-md font-mono text-[9.5px] font-bold transition">RAW</button>
                                     </div>
-                                    <div class="grid grid-cols-4 gap-1">
-                                        <button data-dkpush="-1" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">-1 Pull</button>
-                                        <button data-dkpush="0" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">STD</button>
-                                        <button data-dkpush="1" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">+1 Push</button>
-                                        <button data-dkpush="2" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">+2 Push</button>
-                                    </div>
-                                </div>
 
-                                <!-- Striscia orizzontale parametri (tocchi un parametro, non sposti nulla mentre scorri!) -->
-                                <div id="dk-dev-tools-strip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" style="touch-action: pan-x;">
-                                    <!-- Popolato da JS -->
-                                </div>
+                                    <p id="dk-film-hint" class="font-mono text-[9.5px] text-amber-300/90 bg-amber-950/25 border border-amber-900/40 rounded-lg px-2.5 py-1.5 leading-snug">
+                                        Sole caldo, tramonti dorati e colori nostalgici anni '90.
+                                    </p>
 
-                                <!-- Ghiera Vernier Analogica Unica di Precisione -->
-                                <div id="dk-vernier-box" class="rounded-xl bg-black/55 border border-zinc-800/90 p-2.5 space-y-2">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <div class="min-w-0">
-                                            <span id="dk-vernier-label" class="block font-mono text-[10px] font-bold text-zinc-200 tracking-wider truncate">ESPOSIZIONE RAW (EV)</span>
-                                            <span id="dk-vernier-desc" class="block font-mono text-[9px] text-zinc-500 truncate">Compensazione luce sul negativo</span>
+                                    <div id="dk-film-grid" class="grid grid-cols-2 gap-1.5"></div>
+
+                                    <!-- Le Mie Ricette Personali -->
+                                    <div class="pt-2 border-t border-zinc-800/80 space-y-2">
+                                        <span class="block font-mono text-[9.5px] tracking-wider text-zinc-400">LE MIE RICETTE (PRESET PERSONALI)</span>
+                                        <div class="flex gap-1.5">
+                                            <input id="input-recipe-name" type="text" maxlength="22" placeholder="Es. Portra Tramonto..." class="flex-1 min-w-0 px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-[10px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amberled">
+                                            <button id="btn-save-recipe" class="px-3.5 py-2 rounded-lg bg-amberled text-black font-mono text-[10px] font-bold active:scale-95 transition shrink-0">
+                                                Salva
+                                            </button>
                                         </div>
-                                        <div class="flex items-center gap-1.5 shrink-0">
-                                            <span id="dk-vernier-value" class="px-2 py-0.5 rounded bg-zinc-900 border border-amberled/40 font-mono text-xs font-bold text-amberled">0.0 EV</span>
-                                            <button id="btn-vernier-reset" class="px-2 py-1 rounded-md bg-zinc-900 border border-zinc-700 font-mono text-[9px] text-zinc-300 active:scale-95 transition">
-                                                Reset
+                                        <div id="dk-recipes-list" class="flex flex-wrap gap-1.5"></div>
+                                    </div>
+                                </div>
+
+                                <!-- TAB 2: SVILUPPO CHIMICO COMPLETO (15 PARAMETRI + GHIERA VERNIER DI PRECISIONE) -->
+                                <div id="dktab-develop" class="hidden space-y-2.5">
+                                    <!-- Push / Pull Chimico -->
+                                    <div class="space-y-1">
+                                        <div class="flex justify-between font-mono text-[9.5px]">
+                                            <span class="text-zinc-400 tracking-wider">TIRAGGIO CHIMICO (PUSH / PULL)</span>
+                                            <span id="dk-val-push" class="text-amberled font-bold">STD (0)</span>
+                                        </div>
+                                        <div class="grid grid-cols-4 gap-1">
+                                            <button data-dkpush="-1" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">-1 Pull</button>
+                                            <button data-dkpush="0" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">STD</button>
+                                            <button data-dkpush="1" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">+1 Push</button>
+                                            <button data-dkpush="2" class="dk-push-btn py-1.5 rounded-lg font-mono text-[10px] font-bold border transition">+2 Push</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Striscia Orizzontale 15 Parametri Sviluppo (zero tocchi accidentali) -->
+                                    <div id="dk-dev-tools-strip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" style="touch-action: pan-x;"></div>
+
+                                    <!-- Ghiera Vernier Analogica Unica di Precisione -->
+                                    <div id="dk-vernier-box" class="rounded-xl bg-black/60 border border-zinc-800 p-2.5 space-y-2">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <span id="dk-vernier-label" class="block font-mono text-[10px] font-bold text-zinc-100 tracking-wider truncate">ESPOSIZIONE RAW (EV)</span>
+                                                <span id="dk-vernier-desc" class="block font-mono text-[9px] text-zinc-500 truncate">Compensazione luce sul negativo</span>
+                                            </div>
+                                            <div class="flex items-center gap-1.5 shrink-0">
+                                                <span id="dk-vernier-value" class="px-2 py-0.5 rounded bg-zinc-900 border border-amberled/45 font-mono text-[11px] font-bold text-amberled">0.0 EV</span>
+                                                <button id="btn-vernier-reset" class="machined-btn px-2 py-1 rounded-md font-mono text-[9px]">
+                                                    Reset
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center gap-2">
+                                            <button id="btn-vernier-minus" class="machined-btn w-9 h-[50px] shrink-0 rounded-xl font-mono text-base font-bold" title="Riduci">−</button>
+                                            <div id="dk-vernier-track" class="vernier-track flex-1">
+                                                <div id="dk-vernier-fill" class="vernier-fill-bar" style="left: 50%; width: 0%;"></div>
+                                                <div id="dk-vernier-ticks" class="vernier-ticks"></div>
+                                                <div class="vernier-fade"></div>
+                                                <div class="vernier-needle"></div>
+                                            </div>
+                                            <button id="btn-vernier-plus" class="machined-btn w-9 h-[50px] shrink-0 rounded-xl font-mono text-base font-bold" title="Aumenta">+</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TAB 3: OTTICA LENTE VINTAGE (BOKEH + MORBIDEZZA + ABERRAZIONE — TOUCH-SAFE) -->
+                                <div id="dktab-bokeh" class="hidden space-y-2">
+                                    <p class="font-mono text-[9.5px] text-amber-300/90 bg-amber-950/30 border border-amber-800/40 rounded-lg px-2.5 py-1.5">
+                                        Tocca il soggetto sulla foto per mettere a fuoco • ↔ Trascina orizzontalmente per regolare.
+                                    </p>
+
+                                    <div class="space-y-1">
+                                        <span class="block font-mono text-[9.5px] tracking-wider text-zinc-400">CARATTERE OTTICO LENTE</span>
+                                        <div class="grid grid-cols-3 gap-1.5">
+                                            <button data-bokehstyle="smooth" class="dk-bokeh-style-btn py-2 px-1 rounded-lg font-mono text-[9px] border transition">
+                                                50mm Morbido
+                                            </button>
+                                            <button data-bokehstyle="vintage" class="dk-bokeh-style-btn py-2 px-1 rounded-lg font-mono text-[9px] border transition">
+                                                Lente '70 Cremosa
+                                            </button>
+                                            <button data-bokehstyle="swirly" class="dk-bokeh-style-btn py-2 px-1 rounded-lg font-mono text-[9px] border transition">
+                                                Helios Swirly
                                             </button>
                                         </div>
                                     </div>
 
-                                    <div class="flex items-center gap-2">
-                                        <button id="btn-vernier-minus" class="w-9 h-[52px] shrink-0 rounded-xl bg-zinc-900 border border-zinc-700 font-mono text-base font-bold text-zinc-200 active:scale-95 active:border-amberled transition" title="Riduci">−</button>
-                                        <div id="dk-vernier-track" class="vernier-track flex-1">
-                                            <div id="dk-vernier-fill" class="vernier-fill-bar" style="left: 50%; width: 0%;"></div>
-                                            <div id="dk-vernier-ticks" class="vernier-ticks"></div>
-                                            <div class="vernier-fade"></div>
-                                            <div class="vernier-needle"></div>
+                                    <div class="range-row space-y-1" data-reset-value="0">
+                                        <div class="flex justify-between items-center font-mono text-[10px]">
+                                            <span class="text-zinc-300">APERTURA DIAFRAMMA (BOKEH)</span>
+                                            <span id="dk-val-bokeh" class="text-amberled font-bold">OFF (f/5.6)</span>
                                         </div>
-                                        <button id="btn-vernier-plus" class="w-9 h-[52px] shrink-0 rounded-xl bg-zinc-900 border border-zinc-700 font-mono text-base font-bold text-zinc-200 active:scale-95 active:border-amberled transition" title="Aumenta">+</button>
+                                        <input id="dk-slider-bokeh" type="range" min="0" max="100" step="2" value="0" class="w-full analog-slider">
                                     </div>
-                                </div>
-                            </div>
 
-                            <!-- TAB 3: OTTICA LENTE VINTAGE (BOKEH + ABERRAZIONE — TOUCH-SAFE) -->
-                            <div id="dktab-bokeh" class="hidden space-y-2">
-                                <p class="font-mono text-[10px] text-amber-300/90 bg-amber-950/30 border border-amber-800/50 rounded-lg px-2.5 py-1.5">
-                                    Tocca il soggetto sulla foto sopra per mettere a fuoco. Trascina orizzontalmente gli slider.
-                                </p>
-
-                                <div class="space-y-1">
-                                    <span class="block font-mono text-[10px] text-zinc-400">CARATTERE OTTICO LENTE</span>
-                                    <div class="grid grid-cols-3 gap-1.5">
-                                        <button data-bokehstyle="smooth" class="dk-bokeh-style-btn py-2 px-1 rounded-lg font-mono text-[9px] border transition">
-                                            50mm Morbido
-                                        </button>
-                                        <button data-bokehstyle="vintage" class="dk-bokeh-style-btn py-2 px-1 rounded-lg font-mono text-[9px] border transition">
-                                            Lente '70 Cremosa
-                                        </button>
-                                        <button data-bokehstyle="swirly" class="dk-bokeh-style-btn py-2 px-1 rounded-lg font-mono text-[9px] border transition">
-                                            Helios Swirly
-                                        </button>
+                                    <div class="range-row space-y-1" data-reset-value="34">
+                                        <div class="flex justify-between items-center font-mono text-[10px]">
+                                            <span class="text-zinc-300">AMPIEZZA ZONA A FUOCO</span>
+                                            <span id="dk-val-focus-radius" class="text-amberled font-bold">34%</span>
+                                        </div>
+                                        <input id="dk-slider-focus-radius" type="range" min="14" max="62" step="2" value="34" class="w-full analog-slider">
                                     </div>
-                                </div>
 
-                                <div class="range-row space-y-1" data-reset-value="0">
-                                    <div class="flex justify-between items-center font-mono text-[10px]">
-                                        <span class="text-zinc-300">APERTURA DIAFRAMMA (BOKEH)</span>
-                                        <span id="dk-val-bokeh" class="text-amberled font-bold">OFF (f/5.6)</span>
+                                    <div class="range-row space-y-1" data-reset-value="0">
+                                        <div class="flex justify-between items-center font-mono text-[10px]">
+                                            <span class="text-zinc-300">MORBIDEZZA OTTICA VINTAGE (GLOW)</span>
+                                            <span id="dk-val-softness" class="text-amberled font-bold">0%</span>
+                                        </div>
+                                        <input id="dk-slider-softness" type="range" min="0" max="100" step="5" value="0" class="w-full analog-slider">
                                     </div>
-                                    <input id="dk-slider-bokeh" type="range" min="0" max="100" step="2" value="0" class="w-full analog-slider">
-                                </div>
 
-                                <div class="range-row space-y-1" data-reset-value="34">
-                                    <div class="flex justify-between items-center font-mono text-[10px]">
-                                        <span class="text-zinc-300">AMPIEZZA ZONA A FUOCO</span>
-                                        <span id="dk-val-focus-radius" class="text-amberled font-bold">34%</span>
-                                    </div>
-                                    <input id="dk-slider-focus-radius" type="range" min="14" max="62" step="2" value="34" class="w-full analog-slider">
-                                </div>
-
-                                <div class="range-row space-y-1" data-reset-value="0">
-                                    <div class="flex justify-between items-center font-mono text-[10px]">
-                                        <span class="text-zinc-300">ABERRAZIONE CROMATICA LENTE</span>
-                                        <span id="dk-val-aberration" class="text-amberled font-bold">0%</span>
-                                    </div>
-                                    <input id="dk-slider-aberration" type="range" min="0" max="100" step="5" value="0" class="w-full analog-slider">
-                                </div>
-                            </div>
-
-                            <!-- TAB 4: STAMPA (DATA AL QUARZO + CORNICI SQUADRATE + DIDASCALIA) -->
-                            <div id="dktab-print" class="hidden space-y-3">
-                                <!-- Personalizzazione Data al Quarzo -->
-                                <div class="space-y-2">
-                                    <span class="block font-mono text-[10px] text-zinc-400">TIMBRO DATA AL QUARZO LED</span>
-                                    <div class="grid grid-cols-2 gap-1.5">
-                                        <button id="btn-dk-date-year" class="py-2 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
-                                            Anno: Pellicola
-                                        </button>
-                                        <button id="btn-dk-date-order" class="py-2 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
-                                            Ordine: 'AA MM GG
-                                        </button>
-                                    </div>
-                                    <div class="grid grid-cols-4 gap-1">
-                                        <button data-datecorner="tl" class="dk-datecorner-btn py-1.5 rounded font-mono text-[9px] border transition">Alto Sx</button>
-                                        <button data-datecorner="tr" class="dk-datecorner-btn py-1.5 rounded font-mono text-[9px] border transition">Alto Dx</button>
-                                        <button data-datecorner="bl" class="dk-datecorner-btn py-1.5 rounded font-mono text-[9px] border transition">Basso Sx</button>
-                                        <button data-datecorner="br" class="dk-datecorner-btn py-1.5 rounded font-mono text-[9px] border transition">Basso Dx</button>
+                                    <div class="range-row space-y-1" data-reset-value="0">
+                                        <div class="flex justify-between items-center font-mono text-[10px]">
+                                            <span class="text-zinc-300">ABERRAZIONE CROMATICA LENTE</span>
+                                            <span id="dk-val-aberration" class="text-amberled font-bold">0%</span>
+                                        </div>
+                                        <input id="dk-slider-aberration" type="range" min="0" max="100" step="5" value="0" class="w-full analog-slider">
                                     </div>
                                 </div>
 
-                                <!-- Cornice Squadrata, Dimensione & Didascalia -->
-                                <div class="space-y-2 pt-2 border-t border-zinc-800/80">
-                                    <span class="block font-mono text-[10px] text-zinc-400">CORNICE DI STAMPA (SEMPRE SQUADRATA)</span>
-                                    <div class="grid grid-cols-3 gap-1.5">
-                                        <button data-border="none" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Nessuna</button>
-                                        <button data-border="white" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Bianca</button>
-                                        <button data-border="black" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Nera</button>
-                                        <button data-border="print" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Carta Analog.</button>
-                                        <button data-border="film35" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Pellicola 35mm</button>
-                                        <button data-border="polaroid" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Istantanea</button>
+                                <!-- TAB 4: STAMPA (DATA AL QUARZO + CORNICI SQUADRATE + DIDASCALIA) -->
+                                <div id="dktab-print" class="hidden space-y-3">
+                                    <div class="space-y-2">
+                                        <span class="block font-mono text-[9.5px] tracking-wider text-zinc-400">TIMBRO DATA AL QUARZO LED</span>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            <button id="btn-dk-date-year" class="machined-btn py-2 rounded-lg font-mono text-[10px]">
+                                                Anno: Pellicola
+                                            </button>
+                                            <button id="btn-dk-date-order" class="machined-btn py-2 rounded-lg font-mono text-[10px]">
+                                                Ordine: 'AA MM GG
+                                            </button>
+                                        </div>
+                                        <div class="grid grid-cols-4 gap-1">
+                                            <button data-datecorner="tl" class="dk-datecorner-btn py-1.5 rounded font-mono text-[9px] border transition">Alto Sx</button>
+                                            <button data-datecorner="tr" class="dk-datecorner-btn py-1.5 rounded font-mono text-[9px] border transition">Alto Dx</button>
+                                            <button data-datecorner="bl" class="dk-datecorner-btn py-1.5 rounded font-mono text-[9px] border transition">Basso Sx</button>
+                                            <button data-datecorner="br" class="dk-datecorner-btn py-1.5 rounded font-mono text-[9px] border transition">Basso Dx</button>
+                                        </div>
                                     </div>
 
-                                    <div id="dk-border-size-box" class="space-y-2 pt-1 transition-opacity">
-                                        <div class="range-row space-y-1.5" data-reset-value="60">
-                                            <div class="flex justify-between font-mono text-[10px]">
-                                                <span class="text-zinc-300">SPESSORE CORNICE</span>
-                                                <span id="dk-val-border-size" class="text-amberled font-bold">6.0%</span>
+                                    <div class="space-y-2 pt-2 border-t border-zinc-800/80">
+                                        <span class="block font-mono text-[9.5px] tracking-wider text-zinc-400">CORNICE DI STAMPA (SEMPRE SQUADRATA)</span>
+                                        <div class="grid grid-cols-3 gap-1.5">
+                                            <button data-border="none" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Nessuna</button>
+                                            <button data-border="white" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Bianca</button>
+                                            <button data-border="black" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Nera</button>
+                                            <button data-border="print" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Carta Analog.</button>
+                                            <button data-border="film35" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Pellicola 35mm</button>
+                                            <button data-border="polaroid" class="dk-border-btn py-2 rounded-lg font-mono text-[10px] border transition">Istantanea</button>
+                                        </div>
+
+                                        <div id="dk-border-size-box" class="space-y-2 pt-1 transition-opacity">
+                                            <div class="range-row space-y-1.5" data-reset-value="60">
+                                                <div class="flex justify-between font-mono text-[10px]">
+                                                    <span class="text-zinc-300">SPESSORE CORNICE</span>
+                                                    <span id="dk-val-border-size" class="text-amberled font-bold">6.0%</span>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <button id="btn-border-minus" class="machined-btn w-8 h-8 shrink-0 rounded-lg font-mono text-sm font-bold" title="Riduci (-0.5%)">−</button>
+                                                    <input id="dk-slider-border-size" type="range" min="10" max="250" step="5" value="60" class="flex-1 analog-slider">
+                                                    <button id="btn-border-plus" class="machined-btn w-8 h-8 shrink-0 rounded-lg font-mono text-sm font-bold" title="Aumenta (+0.5%)">+</button>
+                                                </div>
                                             </div>
-                                            <div class="flex items-center gap-2">
-                                                <button id="btn-border-minus" class="w-8 h-8 shrink-0 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-sm font-bold text-zinc-200 active:scale-95 transition" title="Riduci (-0.5%)">−</button>
-                                                <input id="dk-slider-border-size" type="range" min="10" max="250" step="5" value="60" class="flex-1 analog-slider">
-                                                <button id="btn-border-plus" class="w-8 h-8 shrink-0 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-sm font-bold text-zinc-200 active:scale-95 transition" title="Aumenta (+0.5%)">+</button>
+
+                                            <div id="dk-caption-box" class="space-y-1">
+                                                <label for="dk-input-caption" class="block font-mono text-[10px] text-zinc-400">DIDASCALIA CORNICE (OPZIONALE)</label>
+                                                <input id="dk-input-caption" type="text" maxlength="36" placeholder="Es. Roma, estate '94" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-[10px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amberled">
                                             </div>
                                         </div>
-
-                                        <div id="dk-caption-box" class="space-y-1">
-                                            <label for="dk-input-caption" class="block font-mono text-[10px] text-zinc-400">DIDASCALIA CORNICE (OPZIONALE)</label>
-                                            <input id="dk-input-caption" type="text" maxlength="36" placeholder="Es. Roma, estate '94" class="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-[10px] text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amberled">
-                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Barra Azioni Esportazione / Elimina (Safe Bottom Pixel 8 Pro) -->
-                    <div id="dk-action-bar" class="shrink-0 px-3 pt-2.5 safe-pb bg-black border-t border-zinc-800 flex items-center gap-2">
-                        <button id="btn-save-gallery" class="flex-1 py-3 px-3 rounded-xl bg-amberled text-black font-mono text-[11px] font-bold active:scale-[0.98] transition shadow-[0_2px_14px_rgba(245,158,11,0.28)]">
-                            Salva in Foto / Galleria
-                        </button>
-                        <button id="btn-download-raw" class="py-3 px-3 rounded-xl bg-zinc-900 border border-zinc-700 font-mono text-[10px] font-semibold text-zinc-200 active:scale-95 transition" title="Scarica negativo RAW">
-                            RAW
-                        </button>
-                        <button id="btn-delete-photo" class="py-3 px-3 rounded-xl bg-zinc-900 border border-red-900/70 font-mono text-[10px] font-semibold text-red-400 active:scale-95 transition" title="Elimina dal rullino">
-                            Elimina
-                        </button>
+                        <!-- Barra Azioni Esportazione / Elimina -->
+                        <div id="dk-action-bar" class="shrink-0 px-3 pt-2.5 safe-pb metal-plate border-t border-zinc-800 flex items-center gap-2">
+                            <button id="btn-save-gallery" class="flex-1 py-2.5 px-3 rounded-xl bg-amberled text-black font-mono text-[11px] font-bold active:scale-[0.98] transition shadow-[0_2px_14px_rgba(245,158,11,0.28)]">
+                                Salva in Foto / Galleria
+                            </button>
+                            <button id="btn-download-raw" class="machined-btn py-2.5 px-3 rounded-xl font-mono text-[10px] font-semibold" title="Scarica negativo RAW">
+                                RAW
+                            </button>
+                            <button id="btn-delete-photo" class="machined-btn py-2.5 px-3 rounded-xl border-red-900/70 font-mono text-[10px] font-semibold text-red-400" title="Elimina dal rullino">
+                                Elimina
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1061,8 +1514,8 @@
         <div id="save-gallery-modal" class="hidden fixed inset-0 z-50 flex justify-center bg-black/95">
             <div class="w-full max-w-[520px] h-[100dvh] bg-black border-x border-zinc-900 flex flex-col safe-pt safe-pb safe-px">
                 <div class="shrink-0 flex items-center justify-between pb-2.5 border-b border-zinc-800">
-                    <span id="save-modal-title" class="font-mono text-xs font-bold text-amberled">SALVA IN FOTO / GALLERIA</span>
-                    <button id="btn-close-save-modal" class="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200 active:scale-95">
+                    <span id="save-modal-title" class="font-mono text-xs font-bold text-amberled tracking-wider">SALVA IN FOTO / GALLERIA</span>
+                    <button id="btn-close-save-modal" class="machined-btn px-3 py-1.5 rounded-lg font-mono text-[10px]">
                         Chiudi
                     </button>
                 </div>
@@ -1079,7 +1532,7 @@
                     <button id="btn-native-share" class="py-3 rounded-xl bg-amberled text-black font-mono text-[11px] font-bold active:scale-95 transition">
                         Condividi / Foto
                     </button>
-                    <button id="btn-direct-download" class="py-3 rounded-xl bg-zinc-900 border border-zinc-700 font-mono text-[11px] font-semibold text-zinc-100 active:scale-95 transition">
+                    <button id="btn-direct-download" class="machined-btn py-3 rounded-xl font-mono text-[11px] font-semibold">
                         Scarica JPG
                     </button>
                 </div>
@@ -1087,7 +1540,7 @@
         </div>
 
         <!-- Toast Notifica Elegante -->
-        <div id="toast-box" class="pointer-events-none hidden fixed bottom-28 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-xl bg-zinc-900/95 border border-amberled/70 shadow-2xl font-mono text-[11px] text-zinc-100 text-center max-w-[90vw]">
+        <div id="toast-box" class="pointer-events-none hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-xl bg-zinc-900/95 border border-amberled/70 shadow-2xl font-mono text-[11px] text-zinc-100 text-center max-w-[90vw]">
         </div>
 
     </div>
@@ -1353,7 +1806,7 @@
             return FILMS.find(f => f.id === id) || FILMS[0];
         }
 
-        // Definizione parametri della Ghiera Vernier in Camera Oscura -> Tab Sviluppo
+        // Definizione completa dei 15 parametri della Ghiera Vernier in Camera Oscura -> Sviluppo
         const DEV_TOOLS = [
             {
                 id: 'ev',
@@ -1369,6 +1822,45 @@
                 centered: true
             },
             {
+                id: 'contrast',
+                short: 'Contrasto',
+                label: 'CONTRASTO CURVA H&D',
+                desc: 'Pendenza mezzitoni su pellicola',
+                min: -40, max: 40, step: 5,
+                getDefault: () => 0,
+                get: (s) => Math.round(s.contrast || 0),
+                set: (s, v) => { s.contrast = v; },
+                format: (v) => v === 0 ? 'STD' : (v > 0 ? `+${v}` : `${v}`),
+                chipValue: (v) => v === 0 ? '0' : (v > 0 ? `+${v}` : `${v}`),
+                centered: true
+            },
+            {
+                id: 'shadows',
+                short: 'Ombre',
+                label: 'RECUPERO OMBRE (TOE)',
+                desc: 'Apre i dettagli scuri o chiude le ombre',
+                min: -50, max: 50, step: 5,
+                getDefault: () => 0,
+                get: (s) => Math.round(s.shadows || 0),
+                set: (s, v) => { s.shadows = v; },
+                format: (v) => v === 0 ? 'STD' : (v > 0 ? `+${v}` : `${v}`),
+                chipValue: (v) => v === 0 ? '0' : (v > 0 ? `+${v}` : `${v}`),
+                centered: true
+            },
+            {
+                id: 'highlights',
+                short: 'Luci',
+                label: 'ALTE LUCI (SHOULDER)',
+                desc: 'Recupera cieli luminosi o dà brillantezza',
+                min: -50, max: 50, step: 5,
+                getDefault: () => 0,
+                get: (s) => Math.round(s.highlights || 0),
+                set: (s, v) => { s.highlights = v; },
+                format: (v) => v === 0 ? 'STD' : (v > 0 ? `+${v}` : `${v}`),
+                chipValue: (v) => v === 0 ? '0' : (v > 0 ? `+${v}` : `${v}`),
+                centered: true
+            },
+            {
                 id: 'warmth',
                 short: 'Calore',
                 label: 'TEMPERATURA COLORE (KELVIN)',
@@ -1380,6 +1872,45 @@
                 format: (v) => v === 0 ? 'NEUTRO' : (v > 0 ? `+${v} CALDO` : `${v} FREDDO`),
                 chipValue: (v) => v === 0 ? '0' : (v > 0 ? `+${v}` : `${v}`),
                 centered: true
+            },
+            {
+                id: 'tint',
+                short: 'Tinta',
+                label: 'FILTRO CROMATICO (VERDE / MAGENTA)',
+                desc: 'Bilanciamento chimico emulsioni Fuji / Kodak',
+                min: -50, max: 50, step: 5,
+                getDefault: () => 0,
+                get: (s) => Math.round(s.tint || 0),
+                set: (s, v) => { s.tint = v; },
+                format: (v) => v === 0 ? 'NEUTRA' : (v > 0 ? `+${v} MAG` : `${v} VERDE`),
+                chipValue: (v) => v === 0 ? '0' : (v > 0 ? `+${v}` : `${v}`),
+                centered: true
+            },
+            {
+                id: 'saturation',
+                short: 'Saturaz.',
+                label: 'VIVIDEZZA COLORANTI PELLICOLA',
+                desc: 'Intensità dei coloranti ciano, magenta e giallo',
+                min: -60, max: 60, step: 5,
+                getDefault: () => 0,
+                get: (s) => Math.round(s.saturation || 0),
+                set: (s, v) => { s.saturation = v; },
+                format: (v) => v === 0 ? 'STD' : (v > 0 ? `+${v}%` : `${v}%`),
+                chipValue: (v) => v === 0 ? '0' : (v > 0 ? `+${v}` : `${v}`),
+                centered: true
+            },
+            {
+                id: 'fade',
+                short: 'Dissolv.',
+                label: 'DISSOLVENZA NERI (MATTE FADE)',
+                desc: 'Neri lavati morbidi da stampa fotografica vintage',
+                min: 0, max: 100, step: 5,
+                getDefault: () => 0,
+                get: (s) => Math.round((s.fade || 0) * 100),
+                set: (s, v) => { s.fade = v / 100; },
+                format: (v) => `${v}%`,
+                chipValue: (v) => `${v}%`,
+                centered: false
             },
             {
                 id: 'grain',
@@ -1489,6 +2020,9 @@
             importedImg: null,
 
             eraFilter: 'all',
+            magEraFilter: 'all',
+            dkEraFilter: 'all',
+            wheelMode: 'ev', // 'ev' | 'film' | 'bokeh'
             filmId: 'gold94',
             orientation: 'portrait',
             aspectBase: '4:3',
@@ -1516,6 +2050,7 @@
             activeDetailPhotoId: null,
             activeDarkroomTab: 'film',
             activeDevToolId: 'ev',
+            editHistory: [],
             isComparingRaw: false,
             isSplitMode: false,
             splitPct: 50,
@@ -1536,6 +2071,15 @@
             fileImportInput: document.getElementById('file-import-input'),
             fileDirectImportInput: document.getElementById('file-direct-import-input'),
             badgeSensorMode: document.getElementById('badge-sensor-mode'),
+
+            btnLandFilmWindow: document.getElementById('btn-land-film-window'),
+            landFilmStripe: document.getElementById('land-film-stripe'),
+            landFilmShort: document.getElementById('land-film-short'),
+            landFilmIso: document.getElementById('land-film-iso'),
+
+            filmMagazineDrawer: document.getElementById('film-magazine-drawer'),
+            btnCloseMagazine: document.getElementById('btn-close-magazine'),
+            magFilmGrid: document.getElementById('mag-film-grid'),
 
             btnLiveDate: document.getElementById('btn-live-date'),
             btnOrientation: document.getElementById('btn-orientation'),
@@ -1596,6 +2140,14 @@
             liveFilmHint: document.getElementById('live-film-hint'),
             liveFilmStrip: document.getElementById('live-film-strip'),
             counterExposures: document.getElementById('counter-exposures'),
+
+            landCounterExposures: document.getElementById('land-counter-exposures'),
+            btnLandPush: document.getElementById('btn-land-push'),
+            btnLandDouble: document.getElementById('btn-land-double'),
+            landThumbwheel: document.getElementById('land-thumbwheel'),
+            landWheelRidges: document.getElementById('land-wheel-ridges'),
+            landWheelReadout: document.getElementById('land-wheel-readout'),
+
             btnOpenRoll: document.getElementById('btn-open-roll'),
             rollThumbImg: document.getElementById('roll-thumb-img'),
             rollThumbEmpty: document.getElementById('roll-thumb-empty'),
@@ -1622,7 +2174,9 @@
             contactSheetDate: document.getElementById('contact-sheet-date'),
 
             rollDetailView: document.getElementById('roll-detail-view'),
+            dkRightControlsCol: document.getElementById('dk-right-controls-col'),
             btnBackToGrid: document.getElementById('btn-back-to-grid'),
+            btnDkUndo: document.getElementById('btn-dk-undo'),
             btnDetailDate: document.getElementById('btn-detail-date'),
             btnToggleSplit: document.getElementById('btn-toggle-split'),
             btnCompareRaw: document.getElementById('btn-compare-raw'),
@@ -1638,6 +2192,7 @@
             detailSplitLabels: document.getElementById('detail-split-labels'),
             detailFocusPin: document.getElementById('detail-focus-pin'),
             detailStatusBadge: document.getElementById('detail-status-badge'),
+            dkHistogramCanvas: document.getElementById('dk-histogram-canvas'),
             dkLiveHud: document.getElementById('dk-live-hud'),
 
             dkToolsPanel: document.getElementById('dk-tools-panel'),
@@ -1646,6 +2201,7 @@
             btnDkSurprise: document.getElementById('btn-dk-surprise'),
             btnDkCopyStyle: document.getElementById('btn-dk-copy-style'),
             btnDkPasteStyle: document.getElementById('btn-dk-paste-style'),
+            btnDkResetAll: document.getElementById('btn-dk-reset-all'),
             dkFilmHint: document.getElementById('dk-film-hint'),
             dkFilmGrid: document.getElementById('dk-film-grid'),
             inputRecipeName: document.getElementById('input-recipe-name'),
@@ -1668,6 +2224,8 @@
             dkValBokeh: document.getElementById('dk-val-bokeh'),
             dkSliderFocusRadius: document.getElementById('dk-slider-focus-radius'),
             dkValFocusRadius: document.getElementById('dk-val-focus-radius'),
+            dkSliderSoftness: document.getElementById('dk-slider-softness'),
+            dkValSoftness: document.getElementById('dk-val-softness'),
             dkSliderAberration: document.getElementById('dk-slider-aberration'),
             dkValAberration: document.getElementById('dk-val-aberration'),
 
@@ -2234,20 +2792,29 @@
             return { FINE_GRAIN_TEX: fine, COARSE_GRAIN_TEX: coarse };
         })();
 
-        // Curva caratteristica H&D da pellicola analogica (toe ombre + S-curve + shoulder alte luci)
-        function filmToneCurve(x, contrast, toe, shoulder, gamma) {
+        // Curva caratteristica H&D da pellicola analogica + Ombre / Alte Luci / Dissolvenza
+        function filmToneCurve(x, contrast, toe, shoulder, gamma, shadowsAdj = 0, highlightsAdj = 0) {
             let v = Math.pow(Math.max(0, Math.min(1, x)), gamma);
+            if (Math.abs(shadowsAdj) > 0.001) {
+                const wSh = (1 - v) * (1 - v) * v * 3.4;
+                v = Math.max(0, Math.min(1, v + shadowsAdj * 0.42 * wSh));
+            }
+            if (Math.abs(highlightsAdj) > 0.001) {
+                const wHi = v * v * (1 - v) * 3.4;
+                v = Math.max(0, Math.min(1, v + highlightsAdj * 0.42 * wHi));
+            }
             const c = contrast - 1.0;
             if (Math.abs(c) > 0.001) {
                 const s = v * v * (3 - 2 * v);
-                v = v + (s - v) * Math.max(-0.75, Math.min(1.45, c * 1.35));
+                v = v + (s - v) * Math.max(-0.8, Math.min(1.5, c * 1.35));
             }
-            if (shoulder > 0.001 && v > 0.62) {
+            const effShoulder = Math.max(0, Math.min(0.55, shoulder + (highlightsAdj < 0 ? -highlightsAdj * 0.25 : 0)));
+            if (effShoulder > 0.001 && v > 0.62) {
                 const excess = (v - 0.62) / 0.38;
-                const k = 1.25 + shoulder * 2.4;
+                const k = 1.25 + effShoulder * 2.4;
                 const rolled = (1 - Math.exp(-excess * k)) / (1 - Math.exp(-k));
                 const softV = 0.62 + 0.38 * rolled;
-                v = v * (1 - shoulder) + softV * shoulder;
+                v = v * (1 - effShoulder) + softV * effShoulder;
             }
             v = toe + v * (1 - toe * 0.90);
             return Math.max(0, Math.min(1, v));
@@ -2375,11 +2942,18 @@
             const evTotal = (opts.ev || 0) + push * 0.28;
             const evMul = Math.pow(2, evTotal * 0.62);
             const warmth = Math.max(-1, Math.min(1, opts.warmth || 0));
+            const tint = Math.max(-0.5, Math.min(0.5, (opts.tint || 0) / 100));
+            const contrastDelta = Math.max(-0.4, Math.min(0.4, (opts.contrast || 0) / 100));
+            const shadowsAdj = Math.max(-0.5, Math.min(0.5, (opts.shadows || 0) / 100));
+            const highlightsAdj = Math.max(-0.5, Math.min(0.5, (opts.highlights || 0) / 100));
+            const satDelta = Math.max(-0.6, Math.min(0.6, (opts.saturation || 0) / 100));
+            const fadeAmount = Math.max(0, Math.min(1, opts.fade || 0));
+            const softnessAmount = Math.max(0, Math.min(1, opts.softness || 0));
 
             const isRaw = opts.filmId === 'raw';
             const grainAmount = isRaw ? 0 : Math.max(0, Math.min(1, (opts.grain !== undefined ? opts.grain : film.grainBase) + (push > 0 ? push * 0.14 : push * 0.08)));
             const halationAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.halation !== undefined ? opts.halation : (film.halation || 0)));
-            const bloomAmount = isRaw ? 0 : Math.max(0, Math.min(0.45, (film.bloom || 0) + halationAmount * 0.14));
+            const bloomAmount = isRaw ? softnessAmount * 0.45 : Math.max(0, Math.min(0.65, (film.bloom || 0) + halationAmount * 0.14 + softnessAmount * 0.42));
             const leakAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.lightLeak || 0));
             const expiredAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.expired || 0));
             const flashAmount = isRaw ? 0 : Math.max(0, Math.min(1, opts.flash || 0));
@@ -2396,35 +2970,38 @@
                 srcCopy = new Uint8ClampedArray(data);
             }
 
-            const isRawPure = isRaw && Math.abs(opts.ev || 0) < 0.01 && push === 0 && Math.abs(warmth) < 0.01;
+            const hasAnyToneEdit = Math.abs(opts.ev || 0) > 0.01 || push !== 0 || Math.abs(warmth) > 0.01 ||
+                Math.abs(tint) > 0.005 || Math.abs(contrastDelta) > 0.005 || Math.abs(shadowsAdj) > 0.005 ||
+                Math.abs(highlightsAdj) > 0.005 || Math.abs(satDelta) > 0.005 || fadeAmount > 0.005;
+            const isRawPure = isRaw && !hasAnyToneEdit;
 
             if (!isRawPure) {
                 const pushContrast = push > 0 ? 1 + push * 0.13 : 1 + push * 0.09;
                 const expiredContrast = 1 - expiredAmount * 0.22;
-                const contrast = (film.contrast || 1.0) * pushContrast * expiredContrast;
-                const sat = (film.sat !== undefined ? film.sat : 1.0) * (1 - expiredAmount * 0.22);
-                const toe = Math.max(0, Math.min(0.22, (film.toe || 0) + (push < 0 ? 0.032 : -push * 0.010) + expiredAmount * 0.095));
+                const contrast = Math.max(0.55, (film.contrast || 1.0) * pushContrast * expiredContrast * (1 + contrastDelta * 0.9));
+                const sat = Math.max(0, (film.sat !== undefined ? film.sat : 1.0) * (1 - expiredAmount * 0.22) * (1 + satDelta));
+                const toe = Math.max(0, Math.min(0.28, (film.toe || 0) + (push < 0 ? 0.032 : -push * 0.010) + expiredAmount * 0.095 + fadeAmount * 0.145));
                 const shoulder = Math.max(0, Math.min(0.45, (film.shoulder || 0) + (push < 0 ? 0.06 : 0)));
                 const gamma = (film.gamma || 1.0) * (push > 0 ? 1 + push * 0.03 : 1);
 
-                // Filtro Kelvin 85B/80A (warmth) + moltiplicatori pellicola + EV
-                const warmR = 1 + warmth * 0.16;
-                const warmG = 1 + warmth * 0.025;
-                const warmB = 1 - warmth * 0.18;
+                // Filtro Kelvin 85B/80A (warmth) + Filtro CC Verde/Magenta (tint) + EV
+                const warmR = (1 + warmth * 0.16) * (1 + tint * 0.10);
+                const warmG = (1 + warmth * 0.025) * (1 - tint * 0.18);
+                const warmB = (1 - warmth * 0.18) * (1 + tint * 0.10);
 
                 const rMul = film.rMul * evMul * warmR * (1 + expiredAmount * 0.08);
                 const gMul = film.gMul * evMul * warmG * (1 - expiredAmount * 0.04);
                 const bMul = film.bMul * evMul * warmB * (1 + expiredAmount * 0.06);
 
-                // Precalcola LUT 256 per canale con curva H&D autentica
+                // Precalcola LUT 256 per canale con curva H&D completa
                 const lutR = new Float32Array(256);
                 const lutG = new Float32Array(256);
                 const lutB = new Float32Array(256);
                 for (let i = 0; i < 256; i++) {
                     const n = i / 255;
-                    lutR[i] = filmToneCurve(n * rMul, contrast, toe, shoulder, gamma) * 255;
-                    lutG[i] = filmToneCurve(n * gMul, contrast, toe, shoulder, gamma) * 255;
-                    lutB[i] = filmToneCurve(n * bMul, contrast, toe, shoulder, gamma) * 255;
+                    lutR[i] = filmToneCurve(n * rMul, contrast, toe, shoulder, gamma, shadowsAdj, highlightsAdj) * 255;
+                    lutG[i] = filmToneCurve(n * gMul, contrast, toe, shoulder, gamma, shadowsAdj, highlightsAdj) * 255;
+                    lutB[i] = filmToneCurve(n * bMul, contrast, toe, shoulder, gamma, shadowsAdj, highlightsAdj) * 255;
                 }
 
                 const mat = film.matrix || null;
@@ -3150,11 +3727,39 @@
             els.shutterFlash.classList.add('shutter-flash-active');
         }
 
+        function playFilmLoadSnap() {
+            triggerHaptic([8, 18, 12]);
+            try {
+                ensureAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                [0, 0.032].forEach((offset, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(i === 0 ? 780 : 1120, now + offset);
+                    osc.frequency.exponentialRampToValueAtTime(i === 0 ? 220 : 380, now + offset + 0.022);
+                    gain.gain.setValueAtTime(0.065, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.024);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.026);
+                });
+            } catch (_) {}
+        }
+
         function createPhotoSettings(film, seed, nowIso) {
             return {
                 filmId: film.id,
                 ev: state.ev,
+                contrast: 0,
+                shadows: 0,
+                highlights: 0,
                 warmth: 0,
+                tint: 0,
+                saturation: 0,
+                fade: 0,
                 pushStop: state.pushStop,
                 grain: state.grain,
                 halation: film.halation || 0,
@@ -3166,6 +3771,7 @@
                 focusY: state.focusY,
                 focusRadius: 0.34,
                 bokehStyle: 'smooth',
+                softness: 0,
                 dust: 0,
                 aberration: 0,
                 vignette: film.vignetteBase,
@@ -3336,10 +3942,23 @@
         // =========================================================================
         // 12. INTERFACCIA LIVE (RULLINI 35mm, ESPOSIMETRO, CONTROLLI, GESTI)
         // =========================================================================
+        function getFilmsByEra(eraKey) {
+            if (!eraKey || eraKey === 'all') return FILMS;
+            if (eraKey === 'bw') return FILMS.filter(f => f.bw);
+            return FILMS.filter(f => f.era === eraKey);
+        }
+
         function getFilteredLiveFilms() {
-            if (state.eraFilter === 'all') return FILMS;
-            if (state.eraFilter === 'bw') return FILMS.filter(f => f.bw);
-            return FILMS.filter(f => f.era === state.eraFilter);
+            return getFilmsByEra(state.eraFilter);
+        }
+
+        function selectLiveFilm(film) {
+            playFilmLoadSnap();
+            state.filmId = film.id;
+            state.grain = film.grainBase;
+            syncLiveUI();
+            resizeViewfinder();
+            showSwipeIndicator(`${film.name.toUpperCase()} · ISO ${film.iso}`);
         }
 
         function cycleLiveFilm(direction) {
@@ -3347,13 +3966,44 @@
             if (list.length <= 1) return;
             const currIdx = Math.max(0, list.findIndex(f => f.id === state.filmId));
             const nextIdx = (currIdx + direction + list.length) % list.length;
-            const nextFilm = list[nextIdx];
-            playDialTick();
-            state.filmId = nextFilm.id;
-            state.grain = nextFilm.grainBase;
-            syncLiveUI();
-            resizeViewfinder();
-            showSwipeIndicator(nextFilm.name.toUpperCase());
+            selectLiveFilm(list[nextIdx]);
+        }
+
+        function renderFilmMagazineGrid() {
+            if (!els.magFilmGrid) return;
+            const list = getFilmsByEra(state.magEraFilter);
+            document.querySelectorAll('.mag-era-btn').forEach(btn => {
+                const active = btn.dataset.magera === state.magEraFilter;
+                btn.className = `mag-era-btn px-2.5 py-1 rounded-md font-mono text-[10px] font-bold transition ${
+                    active ? 'bg-amberled text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
+                }`;
+            });
+            els.magFilmGrid.innerHTML = '';
+            list.forEach(film => {
+                const active = film.id === state.filmId;
+                const sw = film.swatch || [film.badgeColor, '#52525b', '#27272a'];
+                const btn = document.createElement('button');
+                btn.className = `relative pl-3.5 pr-2.5 py-2 rounded-lg border text-left overflow-hidden transition active:scale-95 ${
+                    active ? 'bg-zinc-800 border-amberled shadow-[0_0_0_1px_rgba(245,158,11,0.35)]' : 'bg-zinc-900/90 border-zinc-800'
+                }`;
+                btn.innerHTML = `
+                    <span class="absolute left-0 top-0 bottom-0 w-2" style="background:${film.badgeColor}"></span>
+                    <div class="font-mono text-[10px] font-bold truncate ${active ? 'text-amberled' : 'text-zinc-100'}">${film.name}</div>
+                    <div class="flex items-center justify-between gap-1 mt-0.5">
+                        <span class="font-mono text-[8.5px] text-zinc-400">${film.short} • ISO ${film.iso}</span>
+                        <span class="flex items-center gap-0.5 shrink-0">
+                            <span class="w-1.5 h-1.5 rounded-full" style="background:${sw[0]}"></span>
+                            <span class="w-1.5 h-1.5 rounded-full" style="background:${sw[1]}"></span>
+                            <span class="w-1.5 h-1.5 rounded-full" style="background:${sw[2]}"></span>
+                        </span>
+                    </div>
+                `;
+                btn.addEventListener('click', () => {
+                    selectLiveFilm(film);
+                    els.filmMagazineDrawer.classList.add('hidden');
+                });
+                els.magFilmGrid.appendChild(btn);
+            });
         }
 
         function renderLiveFilmStrip() {
@@ -3363,13 +4013,13 @@
                 const active = film.id === state.filmId;
                 const btn = document.createElement('button');
                 const sw = film.swatch || [film.badgeColor, '#52525b', '#27272a'];
-                btn.className = `relative shrink-0 pl-3 pr-2.5 py-1.5 rounded-lg border text-left overflow-hidden transition active:scale-95 ${
+                btn.className = `relative shrink-0 pl-3.5 pr-2.5 py-1.5 rounded-lg border text-left overflow-hidden transition active:scale-95 ${
                     active
                         ? 'bg-zinc-800/95 border-amberled shadow-[0_0_0_1px_rgba(245,158,11,0.35)]'
                         : 'bg-zinc-900/90 border-zinc-800 hover:border-zinc-700'
                 }`;
                 btn.innerHTML = `
-                    <span class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${film.badgeColor}"></span>
+                    <span class="absolute left-0 top-0 bottom-0 w-2" style="background:${film.badgeColor}"></span>
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-mono text-[10px] font-bold ${active ? 'text-amberled' : 'text-zinc-200'}">${film.name}</span>
                     </div>
@@ -3382,13 +4032,7 @@
                         </span>
                     </div>
                 `;
-                btn.addEventListener('click', () => {
-                    playDialTick();
-                    state.filmId = film.id;
-                    state.grain = film.grainBase;
-                    syncLiveUI();
-                    resizeViewfinder();
-                });
+                btn.addEventListener('click', () => selectLiveFilm(film));
                 els.liveFilmStrip.appendChild(btn);
                 if (active) {
                     requestAnimationFrame(() => {
@@ -3398,6 +4042,48 @@
                     });
                 }
             });
+        }
+
+        function syncLandscapeHardwareUI() {
+            const film = getFilmById(state.filmId);
+            if (els.landFilmStripe) els.landFilmStripe.style.background = film.badgeColor;
+            if (els.landFilmShort) els.landFilmShort.textContent = film.short;
+            if (els.landFilmIso) {
+                const eraLbl = film.era === 'raw' ? 'DNG' : film.era.replace('s', '');
+                els.landFilmIso.textContent = `ISO ${film.iso} · '${eraLbl}`;
+            }
+
+            if (els.btnLandPush) {
+                const p = state.pushStop;
+                els.btnLandPush.textContent = p === 0 ? 'STD' : (p > 0 ? `+${p}` : `${p}`);
+                els.btnLandPush.classList.toggle('is-active', p !== 0);
+            }
+
+            if (els.btnLandDouble) {
+                els.btnLandDouble.textContent = state.doubleExpArmed
+                    ? (state.doubleExpCanvas ? '2/2' : '1/2')
+                    : '2×';
+                els.btnLandDouble.classList.toggle('is-active', state.doubleExpArmed);
+            }
+
+            document.querySelectorAll('.wheel-mode-btn').forEach(btn => {
+                const active = btn.dataset.wheelmode === state.wheelMode;
+                btn.className = `wheel-mode-btn py-1 rounded font-mono text-[9px] font-bold border transition ${
+                    active ? 'bg-amberled text-black border-amberled' : 'bg-zinc-950 text-zinc-400 border-zinc-800'
+                }`;
+            });
+
+            if (els.landWheelReadout) {
+                if (state.wheelMode === 'ev') {
+                    els.landWheelReadout.textContent = `EV ${state.ev >= 0 ? '+' : ''}${state.ev.toFixed(1)}`;
+                } else if (state.wheelMode === 'film') {
+                    els.landWheelReadout.textContent = film.short;
+                } else {
+                    els.landWheelReadout.textContent = state.liveBokeh > 0.01
+                        ? `f/${(5.6 - state.liveBokeh * 4.4).toFixed(1)}`
+                        : 'f/5.6';
+                }
+            }
         }
 
         function syncLiveUI(skipFilmStripRebuild = false) {
@@ -3410,7 +4096,6 @@
             els.hudIsoLabel.textContent = `ISO ${film.iso}`;
             els.hudEvLabel.textContent = `EV ${state.ev >= 0 ? '+' : ''}${state.ev.toFixed(1)}`;
 
-            // Esposimetro analogico LED (-1.5 .. +1.5 mappato sulla scala -2..+2)
             if (els.vfEvMeterNeedle) {
                 const meterPct = Math.max(8, Math.min(92, 50 + (state.ev / 2.0) * 42));
                 els.vfEvMeterNeedle.style.left = `${meterPct}%`;
@@ -3434,25 +4119,21 @@
                 els.btnDoubleExp.textContent = '2× 2/2';
                 els.btnDoubleExp.className = 'px-2 py-1 rounded-md font-mono text-[10px] font-bold border bg-cyan-500 text-black border-cyan-400 transition active:scale-95';
                 els.doubleExpBanner.classList.remove('hidden');
-                els.shutterDot.className = 'w-4 h-4 rounded-full bg-cyan-400 transition-colors';
+                els.shutterDot.className = 'w-4 h-4 rounded-full bg-cyan-400 shadow-inner transition-all';
             } else if (state.doubleExpArmed) {
                 els.btnDoubleExp.textContent = '2× 1/2';
                 els.btnDoubleExp.className = 'px-2 py-1 rounded-md font-mono text-[10px] font-bold border bg-cyan-950/80 text-cyan-300 border-cyan-500 transition active:scale-95';
                 els.doubleExpBanner.classList.add('hidden');
-                els.shutterDot.className = 'w-4 h-4 rounded-full bg-cyan-500/90 transition-colors';
+                els.shutterDot.className = 'w-4 h-4 rounded-full bg-cyan-500/90 shadow-inner transition-all';
             } else {
                 els.btnDoubleExp.textContent = '2× OFF';
-                els.btnDoubleExp.className = 'px-2 py-1 rounded-md font-mono text-[10px] font-bold border bg-zinc-900 text-zinc-400 border-zinc-800 transition active:scale-95';
+                els.btnDoubleExp.className = 'machined-btn px-2 py-1 rounded-md font-mono text-[10px] font-bold';
                 els.doubleExpBanner.classList.add('hidden');
-                els.shutterDot.className = 'w-4 h-4 rounded-full bg-shutterred/90 shadow-inner transition-colors';
+                els.shutterDot.className = 'shutter-release-core w-4 h-4 rounded-full transition-all';
             }
 
-            els.btnLiveDate.textContent = state.dateStamp ? 'DATA ON' : 'NO DATA';
-            els.btnLiveDate.className = `px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold border transition active:scale-95 ${
-                state.dateStamp
-                    ? 'bg-amberled/20 border-amberled text-amberled'
-                    : 'bg-zinc-900/90 border-zinc-700/90 text-zinc-400'
-            }`;
+            els.btnLiveDate.textContent = state.dateStamp ? 'DATA ON' : 'DATA';
+            els.btnLiveDate.classList.toggle('is-active', state.dateStamp);
 
             els.btnLiveDateYear.textContent = state.dateYearMode === 'film' ? 'Anno: Pellicola' : 'Anno: Reale';
             els.btnLiveDateOrder.textContent = state.dateOrder === 'dmy' ? "Ordine: GG MM 'AA" : "Ordine: 'AA MM GG";
@@ -3460,8 +4141,8 @@
             const isLand = state.orientation === 'landscape';
             els.labelOrientation.textContent = isLand ? 'ORZ' : 'VRT';
             els.iconOrientation.className = isLand
-                ? 'inline-block w-3.5 h-2.5 border border-amberled transition-all'
-                : 'inline-block w-2.5 h-3.5 border border-amberled transition-all';
+                ? 'inline-block w-3 h-2 border border-amberled transition-all'
+                : 'inline-block w-2 h-3 border border-amberled transition-all';
             els.btnOrientPortrait.className = `py-2 rounded-lg font-mono text-[10px] font-semibold border transition active:scale-95 ${
                 !isLand ? 'bg-amberled text-black border-amberled font-bold' : 'bg-zinc-900 text-zinc-300 border-zinc-700'
             }`;
@@ -3471,9 +4152,7 @@
 
             els.btnAspect.textContent = getAspectLabel();
             els.vfGrid.classList.toggle('hidden', !state.showGrid);
-            els.btnGrid.className = `p-1.5 rounded-lg border transition active:scale-95 ${
-                state.showGrid ? 'bg-amberled/20 border-amberled text-amberled' : 'bg-zinc-900/90 border-zinc-700/90 text-zinc-400'
-            }`;
+            els.btnGrid.classList.toggle('is-active', state.showGrid);
 
             document.querySelectorAll('.live-push-btn').forEach(btn => {
                 const active = parseInt(btn.dataset.livepush, 10) === state.pushStop;
@@ -3519,6 +4198,7 @@
                 }`;
             });
 
+            syncLandscapeHardwareUI();
             if (!skipFilmStripRebuild) {
                 renderLiveFilmStrip();
             }
@@ -3527,7 +4207,9 @@
         function updateRollThumbnailUI() {
             const count = state.photos.length;
             const rollCount = count % 36 === 0 && count > 0 ? 36 : (count % 36);
-            els.counterExposures.textContent = `${String(rollCount).padStart(2, '0')}/36`;
+            const counterTxt = `${String(rollCount).padStart(2, '0')}/36`;
+            els.counterExposures.textContent = counterTxt;
+            if (els.landCounterExposures) els.landCounterExposures.textContent = counterTxt;
             els.rollSubtitle.textContent = `${count} negativ${count === 1 ? 'o' : 'i'} RAW`;
 
             if (count > 0) {
@@ -3719,15 +4401,75 @@
             renderRollGrid();
         }
 
+        function syncUndoButtonUI() {
+            if (!els.btnDkUndo) return;
+            const hasUndo = state.editHistory.length > 0;
+            els.btnDkUndo.disabled = !hasUndo;
+            els.btnDkUndo.classList.toggle('opacity-40', !hasUndo);
+        }
+
+        function pushEditHistory(photo) {
+            if (!photo) return;
+            state.editHistory.push(JSON.parse(JSON.stringify(photo.settings)));
+            if (state.editHistory.length > 20) state.editHistory.shift();
+            syncUndoButtonUI();
+        }
+
+        function undoDarkroomEdit() {
+            const photo = getActiveDetailPhoto();
+            if (!photo || state.editHistory.length === 0) return;
+            playDialTick();
+            const prev = state.editHistory.pop();
+            Object.assign(photo.settings, prev);
+            photo.filmName = getFilmById(photo.settings.filmId).name;
+            syncUndoButtonUI();
+            syncDarkroomControlsFromPhoto(photo, { rebuildLists: true });
+            scheduleDarkroomDevelop(false);
+            showDarkroomLiveHud('ANNULLATO ↩');
+        }
+
+        function drawDarkroomHistogram(sourceCanvas) {
+            const hc = els.dkHistogramCanvas;
+            if (!hc || !sourceCanvas) return;
+            try {
+                const sw = 80;
+                const sh = Math.max(24, Math.round((sourceCanvas.height / sourceCanvas.width) * sw));
+                scratchDownCanvas.width = sw;
+                scratchDownCanvas.height = sh;
+                const sctx = scratchDownCanvas.getContext('2d', { willReadFrequently: true });
+                sctx.drawImage(sourceCanvas, 0, 0, sw, sh);
+                const px = sctx.getImageData(0, 0, sw, sh).data;
+                const bins = new Uint32Array(38);
+                for (let i = 0; i < px.length; i += 4) {
+                    const lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+                    const b = Math.min(37, Math.floor((lum / 256) * 38));
+                    bins[b]++;
+                }
+                let maxBin = 1;
+                for (let i = 0; i < 38; i++) if (bins[i] > maxBin) maxBin = bins[i];
+
+                const hctx = hc.getContext('2d');
+                hctx.clearRect(0, 0, hc.width, hc.height);
+                hctx.fillStyle = 'rgba(245, 158, 11, 0.72)';
+                const barW = hc.width / 38;
+                for (let i = 0; i < 38; i++) {
+                    const h = Math.max(1, (bins[i] / maxBin) * (hc.height - 4));
+                    hctx.fillRect(i * barW, hc.height - h - 1, Math.max(1, barW - 0.5), h);
+                }
+            } catch (_) {}
+        }
+
         function openPhotoDetail(photoId) {
             const photo = state.photos.find(p => p.id === photoId);
             if (!photo) return;
 
             state.activeDetailPhotoId = photoId;
+            state.editHistory = [];
             state.isComparingRaw = false;
             state.confirmDeletePending = false;
             hasPendingFullResBake = false;
             els.btnDeletePhoto.textContent = 'Elimina';
+            syncUndoButtonUI();
             setFullscreenEdit(false);
             setSplitMode(false);
 
@@ -3741,6 +4483,7 @@
             const rawImg = new Image();
             rawImg.onload = () => {
                 activeRawImgCache = { photoId: photo.id, img: rawImg };
+                drawDarkroomHistogram(rawImg);
             };
             rawImg.src = photo.rawDataUrl;
 
@@ -3751,8 +4494,12 @@
         function setFullscreenEdit(enabled) {
             state.isFullscreenEdit = Boolean(enabled);
 
-            els.dkToolsPanel.classList.toggle('hidden', state.isFullscreenEdit);
-            els.dkActionBar.classList.toggle('hidden', state.isFullscreenEdit);
+            if (els.dkRightControlsCol) {
+                els.dkRightControlsCol.classList.toggle('hidden', state.isFullscreenEdit);
+            } else {
+                els.dkToolsPanel.classList.toggle('hidden', state.isFullscreenEdit);
+                els.dkActionBar.classList.toggle('hidden', state.isFullscreenEdit);
+            }
 
             els.detailPreviewStage.classList.toggle('p-1', state.isFullscreenEdit);
             els.detailPreviewStage.classList.toggle('p-2.5', !state.isFullscreenEdit);
@@ -3762,15 +4509,12 @@
             els.detailPreviewImg.classList.toggle('cursor-default', state.isFullscreenEdit || state.isSplitMode);
 
             els.detailStatusBadge.classList.toggle('hidden', state.isFullscreenEdit && !state.isComparingRaw);
+            if (els.dkHistogramCanvas) els.dkHistogramCanvas.classList.toggle('hidden', state.isFullscreenEdit);
 
             els.iconFsExpand.classList.toggle('hidden', state.isFullscreenEdit);
             els.iconFsCollapse.classList.toggle('hidden', !state.isFullscreenEdit);
             els.labelFsToggle.textContent = state.isFullscreenEdit ? 'Riduci' : 'Intero';
-            els.btnToggleFullscreen.className = `px-2 py-1.5 rounded-lg font-mono text-[10px] font-semibold border flex items-center gap-1 active:scale-95 transition ${
-                state.isFullscreenEdit
-                    ? 'bg-amberled text-black border-amberled font-bold'
-                    : 'bg-zinc-900 border-zinc-700 text-zinc-200'
-            }`;
+            els.btnToggleFullscreen.classList.toggle('is-active', state.isFullscreenEdit);
 
             const photo = getActiveDetailPhoto();
             if (photo) updateDetailFocusPin(photo);
@@ -3814,11 +4558,7 @@
 
         function setSplitMode(enabled) {
             state.isSplitMode = Boolean(enabled);
-            els.btnToggleSplit.className = `px-2 py-1.5 rounded-lg font-mono text-[10px] font-semibold border active:scale-95 transition ${
-                state.isSplitMode
-                    ? 'bg-amberled text-black border-amberled font-bold'
-                    : 'bg-zinc-900 border-zinc-700 text-zinc-200'
-            }`;
+            els.btnToggleSplit.classList.toggle('is-active', state.isSplitMode);
 
             els.detailSplitRawImg.classList.toggle('hidden', !state.isSplitMode);
             els.detailSplitHandle.classList.toggle('hidden', !state.isSplitMode);
@@ -3863,16 +4603,23 @@
         }
 
         function renderDarkroomFilmGrid(selectedFilmId) {
+            document.querySelectorAll('.dk-era-btn').forEach(btn => {
+                const active = btn.dataset.dkera === state.dkEraFilter;
+                btn.className = `dk-era-btn px-2 py-1 rounded-md font-mono text-[9.5px] font-bold transition ${
+                    active ? 'bg-amberled text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
+                }`;
+            });
+            const list = getFilmsByEra(state.dkEraFilter);
             els.dkFilmGrid.innerHTML = '';
-            FILMS.forEach(film => {
+            list.forEach(film => {
                 const active = film.id === selectedFilmId;
                 const sw = film.swatch || [film.badgeColor, '#52525b', '#27272a'];
                 const btn = document.createElement('button');
-                btn.className = `relative pl-3 pr-2.5 py-2 rounded-lg border text-left overflow-hidden transition active:scale-95 ${
+                btn.className = `relative pl-3.5 pr-2.5 py-2 rounded-lg border text-left overflow-hidden transition active:scale-95 ${
                     active ? 'bg-zinc-800/95 border-amberled shadow-[0_0_0_1px_rgba(245,158,11,0.3)]' : 'bg-zinc-900/90 border-zinc-800'
                 }`;
                 btn.innerHTML = `
-                    <span class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${film.badgeColor}"></span>
+                    <span class="absolute left-0 top-0 bottom-0 w-2" style="background:${film.badgeColor}"></span>
                     <div class="flex items-center justify-between gap-1">
                         <span class="font-mono text-[10px] font-bold truncate ${active ? 'text-amberled' : 'text-zinc-200'}">${film.name}</span>
                     </div>
@@ -3888,10 +4635,10 @@
                 btn.addEventListener('click', () => {
                     const photo = getActiveDetailPhoto();
                     if (!photo) return;
-                    playDialTick();
+                    pushEditHistory(photo);
+                    playFilmLoadSnap();
                     photo.settings.filmId = film.id;
                     photo.filmName = film.name;
-                    // Aggiorna i default naturali di grana, halation e vignetta della nuova pellicola
                     photo.settings.grain = film.grainBase;
                     photo.settings.halation = film.halation || 0;
                     photo.settings.vignette = film.vignetteBase;
@@ -4023,7 +4770,13 @@
             return {
                 filmId: settings.filmId,
                 ev: settings.ev || 0,
+                contrast: settings.contrast || 0,
+                shadows: settings.shadows || 0,
+                highlights: settings.highlights || 0,
                 warmth: settings.warmth || 0,
+                tint: settings.tint || 0,
+                saturation: settings.saturation || 0,
+                fade: settings.fade || 0,
                 pushStop: settings.pushStop || 0,
                 grain: settings.grain !== undefined ? settings.grain : 0.35,
                 halation: settings.halation !== undefined ? settings.halation : 0,
@@ -4033,6 +4786,7 @@
                 bokeh: settings.bokeh || 0,
                 focusRadius: settings.focusRadius || 0.34,
                 bokehStyle: settings.bokehStyle || 'smooth',
+                softness: settings.softness || 0,
                 dust: settings.dust || 0,
                 aberration: settings.aberration || 0,
                 vignette: settings.vignette !== undefined ? settings.vignette : 0.25,
@@ -4046,6 +4800,7 @@
         }
 
         function applyStylePresetToPhoto(photo, preset) {
+            pushEditHistory(photo);
             Object.assign(photo.settings, preset);
             photo.filmName = getFilmById(photo.settings.filmId).name;
             syncDarkroomControlsFromPhoto(photo, { rebuildLists: true });
@@ -4069,16 +4824,11 @@
 
             const hasCopy = Boolean(state.copiedStyle);
             els.btnDkPasteStyle.disabled = !hasCopy;
-            els.btnDkPasteStyle.className = `py-2 px-2 rounded-lg font-mono text-[10px] border transition ${
-                hasCopy
-                    ? 'bg-zinc-800 border-amberled text-amberled font-bold active:scale-95'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-500'
-            }`;
+            els.btnDkPasteStyle.classList.toggle('opacity-40', !hasCopy);
+            els.btnDkPasteStyle.classList.toggle('is-active', hasCopy);
 
-            els.btnDetailDate.textContent = s.dateStamp ? 'DATA ON' : 'NO DATA';
-            els.btnDetailDate.className = `px-2 py-1.5 rounded-lg font-mono text-[10px] font-bold border active:scale-95 transition ${
-                s.dateStamp ? 'bg-amberled/20 border-amberled text-amberled' : 'bg-zinc-900 border-zinc-700 text-zinc-400'
-            }`;
+            els.btnDetailDate.textContent = s.dateStamp ? 'DATA ON' : 'DATA';
+            els.btnDetailDate.classList.toggle('is-active', Boolean(s.dateStamp));
 
             els.btnDkDateYear.textContent = (s.dateYearMode || 'film') === 'film' ? 'Anno: Pellicola' : 'Anno: Reale';
             els.btnDkDateOrder.textContent = (s.dateOrder || 'ymd') === 'dmy' ? "Ordine: GG MM 'AA" : "Ordine: 'AA MM GG";
@@ -4110,6 +4860,12 @@
             const radPct = Math.round((s.focusRadius || 0.34) * 100);
             els.dkSliderFocusRadius.value = radPct;
             els.dkValFocusRadius.textContent = `${radPct}%`;
+
+            const softPct = Math.round((s.softness || 0) * 100);
+            if (els.dkSliderSoftness) {
+                els.dkSliderSoftness.value = softPct;
+                els.dkValSoftness.textContent = `${softPct}%`;
+            }
 
             const aber = Math.round((s.aberration || 0) * 100);
             els.dkSliderAberration.value = aber;
@@ -4200,6 +4956,7 @@
                     c.getContext('2d').drawImage(img, 0, 0, w, h);
 
                     const finalCanvas = developCanvas(c, photo.settings, fastPreview);
+                    drawDarkroomHistogram(finalCanvas);
                     const outUrl = finalCanvas.toDataURL('image/jpeg', fastPreview ? 0.85 : 0.94);
                     photo.filmName = getFilmById(photo.settings.filmId).name;
 
@@ -4457,12 +5214,15 @@
                 return true;
             };
 
+            let didPushDragHistory = false;
+
             const onStart = (clientX) => {
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
                 const film = getFilmById(photo.settings.filmId);
                 const tool = getDevToolById(state.activeDevToolId);
                 dragging = true;
+                didPushDragHistory = false;
                 startX = clientX;
                 startVal = tool.get(photo.settings, film);
                 track.classList.add('is-scrubbing');
@@ -4478,8 +5238,16 @@
                 const effDx = dx - Math.sign(dx) * 6;
                 const trackW = Math.max(170, track.getBoundingClientRect().width || 240);
                 const range = tool.max - tool.min;
-                // Trascinare a destra aumenta, a sinistra diminuisce in modo relativo e preciso
                 const nextVal = startVal + (effDx / (trackW * 0.92)) * range;
+                if (!didPushDragHistory) {
+                    const prev = tool.get(photo.settings, getFilmById(photo.settings.filmId));
+                    const clamped = Math.max(tool.min, Math.min(tool.max, nextVal));
+                    const snapped = Number((tool.min + Math.round((clamped - tool.min) / tool.step) * tool.step).toFixed(4));
+                    if (Math.abs(snapped - prev) >= 1e-6) {
+                        pushEditHistory(photo);
+                        didPushDragHistory = true;
+                    }
+                }
                 if (applyToolValue(nextVal, true)) {
                     playMicroDetent();
                 }
@@ -4510,6 +5278,7 @@
                 const film = getFilmById(photo.settings.filmId);
                 const tool = getDevToolById(state.activeDevToolId);
                 const defVal = tool.getDefault(film);
+                pushEditHistory(photo);
                 playDialTick();
                 tool.set(photo.settings, defVal);
                 syncVernierDialUI(photo);
@@ -4552,6 +5321,7 @@
                 if (!photo) return;
                 const film = getFilmById(photo.settings.filmId);
                 const tool = getDevToolById(state.activeDevToolId);
+                pushEditHistory(photo);
                 playDialTick();
                 applyToolValue(tool.get(photo.settings, film) - tool.step, false);
             });
@@ -4560,6 +5330,7 @@
                 if (!photo) return;
                 const film = getFilmById(photo.settings.filmId);
                 const tool = getDevToolById(state.activeDevToolId);
+                pushEditHistory(photo);
                 playDialTick();
                 applyToolValue(tool.get(photo.settings, film) + tool.step, false);
             });
@@ -4698,11 +5469,193 @@
             window.addEventListener('touchcancel', () => { dragging = false; });
         }
 
+        /**
+         * Ghiera Zigrinata Verticale in Metallo (Modalità Fotocamera Orizzontale):
+         * Il pollice destro ruota EV, Pellicola 35mm o Diaframma (f/) con scatti aptici reali.
+         */
+        function bindLandscapeThumbwheel() {
+            const wheel = els.landThumbwheel;
+            if (!wheel) return;
+
+            let dragging = false;
+            let startY = 0;
+            let startEv = 0;
+            let startBokeh = 0;
+            let startFilmIdx = 0;
+            let ridgeOffsetY = 0;
+            let startRidgeY = 0;
+            let lastTapMs = 0;
+
+            const onStart = (clientY) => {
+                dragging = true;
+                startY = clientY;
+                startEv = state.ev;
+                startBokeh = state.liveBokeh;
+                startFilmIdx = Math.max(0, FILMS.findIndex(f => f.id === state.filmId));
+                startRidgeY = ridgeOffsetY;
+                wheel.classList.add('is-scrubbing');
+            };
+
+            const onMove = (clientY) => {
+                if (!dragging) return;
+                const dy = clientY - startY;
+                ridgeOffsetY = startRidgeY + dy * 0.75;
+                if (els.landWheelRidges) {
+                    els.landWheelRidges.style.backgroundPosition = `0px ${Math.round(ridgeOffsetY)}px`;
+                }
+
+                if (Math.abs(dy) < 5) return;
+                const effDy = dy - Math.sign(dy) * 5;
+
+                if (state.wheelMode === 'ev') {
+                    // Scorri in alto = +EV, in basso = -EV
+                    const nextEv = Math.max(-1.5, Math.min(1.5, Math.round((startEv + (-effDy / 140) * 1.5) * 10) / 10));
+                    if (nextEv !== state.ev) {
+                        state.ev = nextEv;
+                        playMicroDetent();
+                        syncLiveUI(true);
+                        showSwipeIndicator(`EV ${state.ev >= 0 ? '+' : ''}${state.ev.toFixed(1)}`);
+                    }
+                } else if (state.wheelMode === 'film') {
+                    const stepIdx = Math.round(-effDy / 28);
+                    const targetIdx = ((startFilmIdx + stepIdx) % FILMS.length + FILMS.length) % FILMS.length;
+                    const targetFilm = FILMS[targetIdx];
+                    if (targetFilm && targetFilm.id !== state.filmId) {
+                        selectLiveFilm(targetFilm);
+                    }
+                } else {
+                    const nextBokeh = Math.max(0, Math.min(1, Math.round((startBokeh + (-effDy / 150)) * 20) / 20));
+                    if (Math.abs(nextBokeh - state.liveBokeh) > 0.001) {
+                        state.liveBokeh = nextBokeh;
+                        playMicroDetent();
+                        syncLiveUI(true);
+                        showSwipeIndicator(state.liveBokeh > 0.01 ? `f/${(5.6 - state.liveBokeh * 4.4).toFixed(1)}` : 'BOKEH OFF');
+                    }
+                }
+            };
+
+            const onEnd = (clientY) => {
+                if (!dragging) return;
+                const moved = Math.abs(clientY - startY);
+                dragging = false;
+                wheel.classList.remove('is-scrubbing');
+
+                if (moved < 6) {
+                    const now = Date.now();
+                    if (now - lastTapMs < 300) {
+                        lastTapMs = 0;
+                        playDialTick();
+                        if (state.wheelMode === 'ev') {
+                            state.ev = 0;
+                            syncLiveUI(true);
+                            showSwipeIndicator('EV 0.0');
+                        } else if (state.wheelMode === 'bokeh') {
+                            state.liveBokeh = 0;
+                            syncLiveUI(true);
+                            showSwipeIndicator('BOKEH OFF');
+                        }
+                    } else {
+                        lastTapMs = now;
+                    }
+                }
+            };
+
+            wheel.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    if (e.cancelable) e.preventDefault();
+                    onStart(e.touches[0].clientY);
+                }
+            }, { passive: false });
+            wheel.addEventListener('touchmove', (e) => {
+                if (dragging && e.touches.length === 1) {
+                    if (e.cancelable) e.preventDefault();
+                    onMove(e.touches[0].clientY);
+                }
+            }, { passive: false });
+            wheel.addEventListener('touchend', (e) => {
+                const t = e.changedTouches[0];
+                if (t) onEnd(t.clientY);
+            }, { passive: true });
+            wheel.addEventListener('touchcancel', () => {
+                dragging = false;
+                wheel.classList.remove('is-scrubbing');
+            }, { passive: true });
+
+            wheel.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                onStart(e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => onMove(e.clientY));
+            window.addEventListener('mouseup', (e) => onEnd(e.clientY));
+        }
+
+        // Adatta automaticamente l'orientamento fotogramma quando ruoti il Pixel 8 Pro in orizzontale
+        let lastDeviceLandscape = null;
+        function syncDeviceOrientation() {
+            const isDeviceLand = (window.innerWidth > window.innerHeight && window.innerHeight <= 640) ||
+                document.body.classList.contains('force-land-cam');
+            if (isDeviceLand !== lastDeviceLandscape) {
+                lastDeviceLandscape = isDeviceLand;
+                state.orientation = isDeviceLand ? 'landscape' : 'portrait';
+                syncLiveUI(true);
+            }
+            resizeViewfinder();
+        }
+
         function bindEvents() {
             bindTouchSafeRanges();
             bindVernierDial();
+            bindLandscapeThumbwheel();
             bindViewfinderGestures();
             bindSplitSliderEvents();
+
+            // Sportello Rullino 35mm (Modalità Orizzontale)
+            if (els.btnLandFilmWindow) {
+                els.btnLandFilmWindow.addEventListener('click', () => {
+                    playDialTick();
+                    els.manualDrawer.classList.add('hidden');
+                    renderFilmMagazineGrid();
+                    els.filmMagazineDrawer.classList.toggle('hidden');
+                });
+            }
+            if (els.btnCloseMagazine) {
+                els.btnCloseMagazine.addEventListener('click', () => {
+                    playDialTick();
+                    els.filmMagazineDrawer.classList.add('hidden');
+                });
+            }
+            document.querySelectorAll('.mag-era-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playDialTick();
+                    state.magEraFilter = btn.dataset.magera;
+                    renderFilmMagazineGrid();
+                });
+            });
+
+            // Controlli Impugnatura Destra Orizzontale (Push rapido, 2x, Modalità Ghiera)
+            if (els.btnLandPush) {
+                els.btnLandPush.addEventListener('click', () => {
+                    playDialTick();
+                    const stops = [0, 1, 2, -1];
+                    state.pushStop = stops[(stops.indexOf(state.pushStop) + 1) % stops.length];
+                    syncLiveUI(true);
+                    showSwipeIndicator(state.pushStop === 0 ? 'ISO STD' : (state.pushStop > 0 ? `+${state.pushStop} PUSH` : `${state.pushStop} PULL`));
+                });
+            }
+            if (els.btnLandDouble) {
+                els.btnLandDouble.addEventListener('click', () => {
+                    els.btnDoubleExp.click();
+                });
+            }
+            document.querySelectorAll('.wheel-mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playDialTick();
+                    state.wheelMode = btn.dataset.wheelmode;
+                    syncLandscapeHardwareUI();
+                    const labels = { ev: 'GHIERA: ESPOSIZIONE EV', film: 'GHIERA: PELLICOLA 35mm', bokeh: 'GHIERA: DIAFRAMMA f/' };
+                    showSwipeIndicator(labels[state.wheelMode] || 'GHIERA');
+                });
+            });
 
             // Data Live
             els.btnLiveDate.addEventListener('click', () => {
@@ -4758,6 +5711,7 @@
             // Drawer controlli manuali
             els.btnManualDrawer.addEventListener('click', () => {
                 playDialTick();
+                if (els.filmMagazineDrawer) els.filmMagazineDrawer.classList.add('hidden');
                 els.manualDrawer.classList.toggle('hidden');
             });
             els.btnCloseDrawer.addEventListener('click', () => {
@@ -5115,6 +6069,53 @@
                 showToast('Stile applicato allo scatto corrente');
             });
 
+            if (els.btnDkUndo) {
+                els.btnDkUndo.addEventListener('click', undoDarkroomEdit);
+            }
+
+            if (els.btnDkResetAll) {
+                els.btnDkResetAll.addEventListener('click', () => {
+                    const photo = getActiveDetailPhoto();
+                    if (!photo) return;
+                    playDialTick();
+                    const film = getFilmById(photo.settings.filmId);
+                    applyStylePresetToPhoto(photo, {
+                        ev: 0,
+                        contrast: 0,
+                        shadows: 0,
+                        highlights: 0,
+                        warmth: 0,
+                        tint: 0,
+                        saturation: 0,
+                        fade: 0,
+                        pushStop: 0,
+                        grain: film.grainBase,
+                        halation: film.halation || 0,
+                        vignette: film.vignetteBase,
+                        expired: 0,
+                        flash: 0,
+                        lightLeak: 0,
+                        dust: 0,
+                        bokeh: 0,
+                        softness: 0,
+                        aberration: 0,
+                        borderStyle: film.defaultBorder
+                    });
+                    showToast(`Ripristinato preset originale ${film.short}`);
+                });
+            }
+
+            // Filtro decennio pellicole in Camera Oscura
+            document.querySelectorAll('.dk-era-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const photo = getActiveDetailPhoto();
+                    if (!photo) return;
+                    playDialTick();
+                    state.dkEraFilter = btn.dataset.dkera;
+                    renderDarkroomFilmGrid(photo.settings.filmId);
+                });
+            });
+
             els.btnSaveRecipe.addEventListener('click', () => {
                 const photo = getActiveDetailPhoto();
                 if (!photo) return;
@@ -5150,6 +6151,7 @@
                 btn.addEventListener('click', () => {
                     const photo = getActiveDetailPhoto();
                     if (!photo) return;
+                    pushEditHistory(photo);
                     playDialTick();
                     photo.settings.pushStop = parseInt(btn.dataset.dkpush, 10);
                     syncDarkroomControlsFromPhoto(photo);
@@ -5177,6 +6179,18 @@
                 scheduleDarkroomDevelop(true);
             });
             els.dkSliderFocusRadius.addEventListener('change', () => scheduleDarkroomDevelop(false));
+
+            if (els.dkSliderSoftness) {
+                els.dkSliderSoftness.addEventListener('input', (e) => {
+                    const photo = getActiveDetailPhoto();
+                    if (!photo) return;
+                    photo.settings.softness = parseInt(e.target.value, 10) / 100;
+                    syncDarkroomControlsFromPhoto(photo);
+                    showDarkroomLiveHud(`MORBIDEZZA ${Math.round(photo.settings.softness * 100)}%`);
+                    scheduleDarkroomDevelop(true);
+                });
+                els.dkSliderSoftness.addEventListener('change', () => scheduleDarkroomDevelop(false));
+            }
 
             els.dkSliderAberration.addEventListener('input', (e) => {
                 const photo = getActiveDetailPhoto();
@@ -5316,7 +6330,8 @@
                 showToast('Foto eliminata dal rullino locale');
             });
 
-            window.addEventListener('resize', resizeViewfinder);
+            window.addEventListener('resize', syncDeviceOrientation);
+            window.addEventListener('orientationchange', () => setTimeout(syncDeviceOrientation, 120));
             if (typeof ResizeObserver !== 'undefined') {
                 const ro = new ResizeObserver(resizeViewfinder);
                 ro.observe(els.vfContainer);
@@ -5330,6 +6345,7 @@
             try {
                 loadRecipes();
                 bindEvents();
+                syncDeviceOrientation();
                 syncLiveUI();
                 resizeViewfinder();
                 await loadPhotosFromDB();
